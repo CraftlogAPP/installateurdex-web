@@ -1,6 +1,6 @@
 # AngebotDex
 
-> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis bis 3 Anlagen. AngebotDex kommt bald zu Google Play. Pro 29,99 € im Monat oder 299 € im Jahr.
+> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis bis 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 29,99 € im Monat oder 299 € im Jahr.
 
 Sachliche Kurzinfo für Sprachmodelle und Suchdienste. Maßgeblich sind die Angaben auf https://installateurdex.dexware.app/. Anbieter: Dexware (https://dexware.app/), Kontakt: support@dexware.app.
 
@@ -9,6 +9,15 @@ Sachliche Kurzinfo für Sprachmodelle und Suchdienste. Maßgeblich sind die Anga
 - Sprich einfach: Arbeiten, Messwerte, Material und Zeit diktieren, die App füllt das Protokoll und markiert unsichere Angaben zum Prüfen. Ein Foto vom Typenschild übernimmt die Anlagendaten, vom Lieferschein kommt die Materialliste.
 - Protokoll im Firmen-Look: Fotos, Unterschrift von Monteur und Kunde und GPS-Stempel, per WhatsApp oder Mail zum Kunden; mit Pro mit Logo, Firmenfarbe und einem von drei Layouts. Für F-Gas: Dichtheitskontrollen mit Fälligkeit und Kältemittel-Logbuch als PDF.
 - Wartungsradar, Touren und Team: Alle fälligen Anlagen über alle Kunden mit dem Umsatz, der darin steckt. Nahe Anlagen bündelt die App zu einer Tour samt Route. Mit Pro kommt montags dein Wochenbriefing, und Monteure treten mit einem Code bei.
+
+## Am PC im Dexware-Dashboard
+
+Was du und deine Monteure in der App erfassen, siehst du im Dexware-Dashboard am Computer — mit demselben Konto, ohne Installation.
+
+- Plantafel: Termine je Monteur auf einer Wochentafel, verschieben per Ziehen. Überschneidungen sind markiert, vom Kunden gewählte Termine stehen mit drauf.
+- Anfragen vom Anlagenpass: „Störung melden“, „Wartung anfragen“ und „Angebot anfragen“ landen hier. Du setzt den Status, schlägst Termine vor und hältst eine interne Notiz fest.
+- Fällige Wartungen: Alle Anlagen mit nächster Wartung, dazu die Fristen für Dichtheitskontrolle (F-Gas) und Pflicht-Überprüfung nach Landesrecht, als CSV.
+- Angebote und Rechnungen: Ausstellen, Angebote nachfassen, Export für den Steuerberater und Kontoauszug abgleichen (für den Inhaber).
 
 ## Für wen
 
@@ -40,6 +49,8 @@ Für Installateure, Heizungs- und Klimabetriebe.
 - [Startseite](https://installateurdex.dexware.app/): Funktionen, Preise, häufige Fragen
 - [Preise](https://installateurdex.dexware.app/#preise): Gratis, Pro und Stufen nach Teamgröße
 - [Häufige Fragen](https://installateurdex.dexware.app/#faq)
+- [Dexware-Dashboard](https://dashboard.dexware.app/app/installateurdex): am PC im Browser, mit demselben Konto
+- [Google Play](https://play.google.com/store/apps/details?id=com.installateurdex.app): Android-App
 - [Dexware](https://dexware.app/): alle Apps von Dexware
 
 ## Rechtliches
