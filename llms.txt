@@ -1,6 +1,6 @@
 # AngebotDex
 
-> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis bis 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 29,99 € im Monat oder 299 € im Jahr.
+> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis: 2 Angebote im Monat, 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 29,99 € im Monat oder 299 € im Jahr.
 
 Sachliche Kurzinfo für Sprachmodelle und Suchdienste. Maßgeblich sind die Angaben auf https://installateurdex.dexware.app/. Anbieter: Dexware (https://dexware.app/), Kontakt: support@dexware.app.
 
@@ -25,7 +25,7 @@ Für Installateure, Heizungs- und Klimabetriebe.
 
 ## Preise
 
-- Gratis (für immer): Bis 3 aktive Anlagen; Einsätze dokumentieren — nie gesperrt; Protokoll-PDF mit Wasserzeichen; 5 KI-Proben (Diktat, Typenschild, Lieferschein); Beispiel-Kunden zum Ausprobieren
+- Gratis (für immer): 2 verschickte Angebote je Kalendermonat; Bis 3 aktive Anlagen; Einsätze dokumentieren — nie gesperrt; Protokoll-PDF mit Wasserzeichen; Einmalig 5 KI-Proben (Diktat, Typenschild, Lieferschein); Beispiel-Kunden zum Ausprobieren
 - Pro: 29,99 € im Monat oder 299 € im Jahr. Enthält: 300 Diktat-Minuten im Monat; Unbegrenzt Anlagen und Einsätze; Protokolle mit Logo, Farbe und 3 Layouts; Wartungs-Erinnerung an deine Kunden per Mail; Team: je weiterem Monteur höchstens 4,99 € im Monat und +150 Diktat-Minuten
 - Stufen nach Teamgröße (ein Abo pro Betrieb, Monteure treten per Team-Code bei, brauchen kein eigenes Abo und bringen je 150 Diktat-Minuten mit):
   - Pro (1 Monteur · 300 Diktat-Minuten): 29,99 € im Monat · 299 € im Jahr
