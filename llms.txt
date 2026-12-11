@@ -1,6 +1,6 @@
 # AngebotDex
 
-> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis: 2 Angebote im Monat, 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 29,99 € im Monat oder 299 € im Jahr.
+> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis: 2 Angebote im Monat, 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 9,99 € im Monat oder 99,99 € im Jahr.
 
 Sachliche Kurzinfo für Sprachmodelle und Suchdienste. Maßgeblich sind die Angaben auf https://installateurdex.dexware.app/. Anbieter: Dexware (https://dexware.app/), Kontakt: support@dexware.app.
 
@@ -26,12 +26,12 @@ Für Installateure, Heizungs- und Klimabetriebe.
 ## Preise
 
 - Gratis (für immer): 2 verschickte Angebote je Kalendermonat; Bis 3 aktive Anlagen; Einsätze dokumentieren — nie gesperrt; Protokoll-PDF mit Wasserzeichen; Einmalig 5 KI-Proben (Diktat, Typenschild, Lieferschein); Beispiel-Kunden zum Ausprobieren
-- Pro: 29,99 € im Monat oder 299 € im Jahr. Enthält: 300 Diktat-Minuten im Monat; Unbegrenzt Anlagen und Einsätze; Protokolle mit Logo, Farbe und 3 Layouts; Wartungs-Erinnerung an deine Kunden per Mail; Team: je weiterem Monteur höchstens 4,99 € im Monat und +150 Diktat-Minuten
+- Pro: 9,99 € im Monat oder 99,99 € im Jahr. Enthält: 300 Diktat-Minuten im Monat; Unbegrenzt Anlagen und Einsätze; Protokolle mit Logo, Farbe und 3 Layouts; Wartungs-Erinnerung an deine Kunden per Mail; Team: je weiterem Monteur höchstens 2,50 € im Monat und +150 Diktat-Minuten
 - Stufen nach Teamgröße (ein Abo pro Betrieb, Monteure treten per Team-Code bei, brauchen kein eigenes Abo und bringen je 150 Diktat-Minuten mit):
-  - Pro (1 Monteur · 300 Diktat-Minuten): 29,99 € im Monat · 299 € im Jahr
-  - Team 3 (bis 3 Monteure · 600 Minuten): 39,95 € im Monat · 399 € im Jahr
-  - Team 5 (bis 5 Monteure · 900 Minuten): 49,95 € im Monat · 499 € im Jahr
-  - Team 10 (bis 10 Monteure · 1.650 Minuten): 74,90 € im Monat · 749 € im Jahr
+  - Pro (1 Monteur · 300 Diktat-Minuten): 9,99 € im Monat · 99,99 € im Jahr
+  - Team 3 (bis 3 Monteure · 600 Minuten): 14,99 € im Monat · 149,99 € im Jahr
+  - Team 5 (bis 5 Monteure · 900 Minuten): 19,99 € im Monat · 199,99 € im Jahr
+  - Team 10 (bis 10 Monteure · 1.650 Minuten): 29,99 € im Monat · 299,99 € im Jahr
   - Größer (mehr als 10 Monteure): Angebot · auf Rechnung
 - Preise inkl. MwSt., Abo jederzeit kündbar.
 
