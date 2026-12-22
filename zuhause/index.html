@@ -187,6 +187,7 @@
   }
   #print { display: none; }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap" id="app">
@@ -407,7 +408,7 @@ function render() {
   </section>
   ${pendingCards(i++)}
   ${sites.length ? sites.map((s) => siteCard(s, i++)).join('') : pendingN ? '' : `
-    <div class="card empty in" style="--i:${i++}"><div class="big">🏠</div>
+    <div class="card empty in" style="--i:${i++}"><div class="zeichen"><i class="ic ic-haus"></i></div>
       <h2>Noch keine Anlagen sichtbar</h2>
       <p class="muted">Ihr Fachbetrieb schaltet das Portal in seiner App für Ihre E-Mail-Adresse frei. Fragen Sie dort nach — oder prüfen Sie, ob Sie mit der richtigen Adresse angemeldet sind.</p></div>`}
   ${declinedCards(i++)}
@@ -438,7 +439,7 @@ function hausdexCard(i) {
 function pendingCards(i) {
   const p = (DATA && DATA.pending) || [];
   return p.map((x) => `<section class="card in" style="--i:${i};border-color:var(--brand)">
-    <h2 style="margin:0 0 6px;font-size:17px">🔔 ${esc(x.org_name || 'Ein Betrieb')} möchte Ihnen ${x.sites === 1 ? 'ein Objekt' : `${Number(x.sites) || 0} Objekte`} zeigen</h2>
+    <h2 style="margin:0 0 6px;font-size:17px"><i class="ic ic-glocke"></i>${esc(x.org_name || 'Ein Betrieb')} möchte Ihnen ${x.sites === 1 ? 'ein Objekt' : `${Number(x.sites) || 0} Objekte`} zeigen</h2>
     <p class="muted" style="margin:0 0 12px">Nehmen Sie an, wenn dieser Fachbetrieb Ihre Anlagen betreut. Kennen Sie ihn nicht, lehnen Sie bitte ab — dann sehen Sie von ihm nichts.</p>
     <div class="actions"><button class="btn primary" data-acc="${esc(x.org_id)}" data-v="1">Annehmen</button><button class="btn ghost" data-acc="${esc(x.org_id)}" data-v="0">Ablehnen</button></div>
   </section>`).join('');
@@ -470,9 +471,9 @@ function siteCard(s, i) {
     <div class="site-h"><div><h2>${esc(s.name)}</h2><div class="addr">${esc(s.address || '')}</div></div></div>
     <div class="firm"><span class="dot" style="${brandOk(o.brand_color) ? `background:${o.brand_color}` : ''}"></span>
       <div class="nm">${esc(o.name || 'Ihr Fachbetrieb')}<small>betreut Ihre Anlagen</small></div>
-      <div class="acts">${o.phone ? `<a class="iconbtn" href="tel:${esc(tel(o.phone))}" aria-label="Anrufen">📞</a>` : ''}
-      ${o.email ? `<a class="iconbtn" href="mailto:${esc(o.email)}" aria-label="E-Mail">✉️</a>` : ''}
-      ${web ? `<a class="iconbtn" href="${esc(web)}" target="_blank" rel="noopener noreferrer" aria-label="Webseite">🌐</a>` : ''}</div>
+      <div class="acts">${o.phone ? `<a class="iconbtn" href="tel:${esc(tel(o.phone))}" aria-label="Anrufen"><i class="ic ic-tel"></i></a>` : ''}
+      ${o.email ? `<a class="iconbtn" href="mailto:${esc(o.email)}" aria-label="E-Mail"><i class="ic ic-mail"></i></a>` : ''}
+      ${web ? `<a class="iconbtn" href="${esc(web)}" target="_blank" rel="noopener noreferrer" aria-label="Webseite"><i class="ic ic-web"></i></a>` : ''}</div>
     </div>
     <div class="myname"><div><span class="muted">Ihr Name beim Fachbetrieb</span><b>${esc((s.customer || '').trim() || '—')}</b></div>
       <button class="btn ghost" data-name="${esc(s.id)}">Ändern</button></div>

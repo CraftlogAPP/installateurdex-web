@@ -19,10 +19,11 @@
   button:disabled { opacity: .6; cursor: default; }
   .note { font-size: 12px; color: var(--muted); text-align:center; margin-top: 18px; } .note a { color: var(--muted); }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap"><div class="card" id="box">
-  <div style="font-size:40px">🔕</div>
+  <div class="zeichen"><i class="ic ic-stumm"></i></div>
   <h1>Wartungs-Erinnerungen abbestellen?</h1>
   <p>Sie bekommen dann keine Erinnerungs-Mails mehr zur Wartung Ihrer Anlage. Ihr Anlagenpass und Ihre Unterlagen bleiben erhalten.</p>
   <button id="go" type="button">Ja, abbestellen</button>
@@ -34,19 +35,19 @@ const SUPABASE_URL = 'https://hqudwsxvjhdwfleboklz.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxdWR3c3h2amhkd2ZsZWJva2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODgyMjQsImV4cCI6MjEwOTQ2NDIyNH0.p5SvVCHjeNGDITr4bZqUgeN9FUXo_YHZo0UVeSYKl0k';
 const box = document.getElementById('box');
 const t = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
-const show = (emoji, title, text) => { box.innerHTML = `<div style="font-size:40px">${emoji}</div><h1>${title}</h1><p>${text}</p>`; };
-if (!/^[0-9a-f]{32}$/.test(t)) show('🔧', 'Link ungültig', 'Dieser Abmelde-Link ist unvollständig. Bitte öffnen Sie ihn direkt aus der Mail.');
+const show = (emoji, title, text) => { box.innerHTML = `<div class="zeichen${emoji === 'ok' ? ' gut' : ''}"><i class="ic ic-${emoji}"></i></div><h1>${title}</h1><p>${text}</p>`; };
+if (!/^[0-9a-f]{32}$/.test(t)) show('link', 'Link ungültig', 'Dieser Abmelde-Link ist unvollständig. Bitte öffnen Sie ihn direkt aus der Mail.');
 document.getElementById('go')?.addEventListener('click', async (e) => {
   e.target.disabled = true;
-  if (t === '0'.repeat(32)) return show('✅', 'Abbestellt', 'Beispiel — es wurde nichts geändert.');
+  if (t === '0'.repeat(32)) return show('ok', 'Abbestellt', 'Beispiel — es wurde nichts geändert.');
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reminder_unsubscribe`, {
       method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_token: t }),
     });
     const ok = r.ok && (await r.json()) === true;
-    if (!ok) return show('🔧', 'Nicht gefunden', 'Zu diesem Link gibt es keine Erinnerung (mehr). Vielleicht wurde sie schon abbestellt.');
-    show('✅', 'Abbestellt', 'Sie bekommen keine Wartungs-Erinnerungen mehr. Ihr Fachbetrieb kann Sie nicht von sich aus wieder eintragen.');
+    if (!ok) return show('link', 'Nicht gefunden', 'Zu diesem Link gibt es keine Erinnerung (mehr). Vielleicht wurde sie schon abbestellt.');
+    show('ok', 'Abbestellt', 'Sie bekommen keine Wartungs-Erinnerungen mehr. Ihr Fachbetrieb kann Sie nicht von sich aus wieder eintragen.');
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.textContent = 'Versehentlich? Doch weiter erinnern';
@@ -59,12 +60,12 @@ document.getElementById('go')?.addEventListener('click', async (e) => {
           body: JSON.stringify({ p_token: t }),
         });
         const j = c.ok ? await c.json() : null;
-        j && j.ok ? show('🔔', 'Wieder angemeldet', 'Sie bekommen wieder Wartungs-Erinnerungen. Abbestellen geht jederzeit über den Link in jeder Mail.')
+        j && j.ok ? show('glocke', 'Wieder angemeldet', 'Sie bekommen wieder Wartungs-Erinnerungen. Abbestellen geht jederzeit über den Link in jeder Mail.')
                   : (undo.disabled = false);
       } catch { undo.disabled = false; }
     });
     box.appendChild(undo);
-  } catch { e.target.disabled = false; show('📶', 'Keine Verbindung', 'Bitte später erneut versuchen.'); }
+  } catch { e.target.disabled = false; show('funk', 'Keine Verbindung', 'Bitte später erneut versuchen.'); }
 });
 </script>
 </body>

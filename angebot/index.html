@@ -20,7 +20,7 @@
           animation: rein .35s ease-out both; }
   .card:nth-of-type(2) { animation-delay: .05s } .card:nth-of-type(3) { animation-delay: .1s } .card:nth-of-type(4) { animation-delay: .15s }
   @keyframes rein { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-  @media (prefers-reduced-motion: reduce) { .card, .check svg path { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .card, .check svg path { animation: none !important; } .check svg path { stroke-dashoffset: 0 !important; } }
   .band { height: 5px; border-radius: 4px; background: linear-gradient(90deg, var(--copper), var(--ice)); margin-bottom: 16px; }
   h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 8px; } p { color: var(--muted); line-height: 1.5; margin: 6px 0; }
   .meta { display:flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -62,6 +62,7 @@
     .noprint { display: none !important; } details { display: block; } details > * { display: block !important; }
   }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap" id="app"><div class="center">Angebot wird geladen …</div></div>
@@ -146,8 +147,8 @@ function widerrufHtml(o, open) {
 function contactCard(f) {
   if (!f.phone && !f.email) return '';
   return `<div class="card noprint"><h2>Fragen zum Angebot?</h2>
-    ${f.phone ? `<a class="btn outline" href="${esc(telHref(f.phone))}">📞 ${esc(f.phone)} anrufen</a>` : ''}
-    ${f.email ? `<a class="btn link" href="mailto:${esc(f.email)}?subject=${encodeURIComponent('Angebot ' + (offer.quote.number || ''))}">✉️ ${esc(f.email)}</a>` : ''}
+    ${f.phone ? `<a class="btn outline" href="${esc(telHref(f.phone))}"><i class="ic ic-tel"></i>${esc(f.phone)} anrufen</a>` : ''}
+    ${f.email ? `<a class="btn link" href="mailto:${esc(f.email)}?subject=${encodeURIComponent('Angebot ' + (offer.quote.number || ''))}"><i class="ic ic-mail"></i>${esc(f.email)}</a>` : ''}
   </div>`;
 }
 
@@ -169,7 +170,7 @@ function render() {
       <p style="text-align:center">${esc(d.name || '')}${d.at ? ' · ' + dateTimeTxt(d.at) : ''}</p>
       <p style="text-align:center">${esc(f.name || 'Ihr Fachbetrieb')} wurde benachrichtigt und meldet sich zur Terminabstimmung.</p>
       ${vb ? `<div class="warn"><small>${esc(vb.gewaehlt === 'ja' ? vb.ja : vb.nein)}</small></div>` : ''}
-      <button class="btn outline noprint" onclick="window.print()">🖨️ Bestätigung drucken oder als PDF speichern</button></div>`
+      <button class="btn outline noprint" onclick="window.print()"><i class="ic ic-druck"></i>Bestätigung drucken oder als PDF speichern</button></div>`
       + quoteCard(o) + (o.consumer ? `<div class="card">${widerrufHtml(o, false)}</div>` : '') + contactCard(f) + foot();
     return;
   }
@@ -186,7 +187,7 @@ function render() {
   if (view === 'accept') return renderAccept(top);
   if (view === 'decline') return renderDecline(top);
   app.innerHTML = top + quoteCard(o) + `<div class="card noprint">
-      <button class="btn primary" id="go">✍️ Angebot annehmen</button>
+      <button class="btn primary" id="go"><i class="ic ic-stift"></i>Angebot annehmen</button>
       <button class="btn outline" id="no">Ablehnen</button>
       <p class="note" style="margin-top:10px">Annehmen geht direkt hier mit Ihrer Unterschrift am Handy, ohne Konto und ohne Ausdrucken.</p>
     </div>` + contactCard(f) + foot();

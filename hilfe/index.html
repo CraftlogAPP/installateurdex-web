@@ -85,11 +85,12 @@
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 100% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="top"><span>🔧 Installateur-Helfer</span><a href="/">Für Betriebe ›</a></div>
+    <div class="top"><span><i class="ic ic-dienst"></i>Installateur-Helfer</span><a href="/">Für Betriebe ›</a></div>
     <h1>Was ist los bei dir zu Hause?</h1>
     <p>Beschreib das Problem. Du erfährst sofort, wer zuständig ist, was du jetzt tun kannst und wer in deiner Nähe hilft. Kostenlos, ohne Anmeldung.</p>
   </div>
@@ -97,7 +98,7 @@
   <div class="card">
     <div class="ask">
       <textarea id="q" maxlength="600" placeholder="z. B. „Heizung wird nicht warm, der Druck zeigt 0,5 bar“" aria-label="Problem beschreiben"></textarea>
-      <button class="mic" id="mic" type="button" aria-label="Frage sprechen" hidden>🎙</button>
+      <button class="mic" id="mic" type="button" aria-label="Frage sprechen" hidden><i class="ic ic-mikro"></i></button>
     </div>
     <button class="btn primary" id="go" type="button" disabled>Einschätzen</button>
     <div id="state" class="quota">3 kostenlose Fragen täglich, ohne Anmeldung.</div>
@@ -196,7 +197,7 @@ function emergency(text) {
 function renderEm() {
   const e = emergency($('q').value + ' ' + (last && last.transcript || ''));
   $('em').innerHTML = e ? '<div class="em" role="alert"><h2>🚨 ' + esc(e.t) + '</h2><ol>' + e.s.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol><div class="calls">' +
-    e.calls.map((c) => '<a class="call" href="tel:' + c[1] + '">📞 ' + c[1] + '<small>' + esc(c[0]) + '</small></a>').join('') + '</div></div>' : '';
+    e.calls.map((c) => '<a class="call" href="tel:' + c[1] + '"><i class="ic ic-tel"></i>' + c[1] + '<small>' + esc(c[0]) + '</small></a>').join('') + '</div></div>' : '';
 }
 
 function maker(text) {
@@ -249,8 +250,8 @@ function renderAnswer(a) {
     '</div><h2>' + esc(a.title) + '</h2></div>' + (a.urgency === 'now' ? '<span class="urg" style="background:var(--red-s);color:var(--red)">heute</span>' : a.urgency === 'soon' ? '<span class="urg" style="background:var(--amber-s);color:var(--amber)">bald</span>' : '') +
     '</div><p class="sum">' + esc(a.summary) + '</p>';
   if (steps.length) h += '<div class="sec" style="margin-top:8px">Das kannst du jetzt tun</div>' + steps.map((s, i) => '<div class="step" role="checkbox" aria-checked="false" tabindex="0"><span class="n">' + (i + 1) + '</span><span>' + esc(s) + '</span></div>').join('');
-  if (a.safety) h += '<div class="warn">⚠️ ' + esc(a.safety) + '</div>';
-  if (mk) h += '<a class="maker" href="' + esc(mk.url) + '" target="_blank" rel="noopener"><b>🏭 Kundendienst von ' + esc(mk.name) + '</b><span class="muted">Zur Herstellerseite (Service & Kontakt). Halte die Seriennummer vom Typenschild bereit.</span></a>';
+  if (a.safety) h += '<div class="warn"><i class="ic ic-alarm"></i>' + esc(a.safety) + '</div>';
+  if (mk) h += '<a class="maker" href="' + esc(mk.url) + '" target="_blank" rel="noopener"><b><i class="ic ic-dienst"></i>Kundendienst von ' + esc(mk.name) + '</b><span class="muted">Zur Herstellerseite (Service & Kontakt). Halte die Seriennummer vom Typenschild bereit.</span></a>';
   else if (a.who === 'manufacturer') h += '<p class="muted">Den Kundendienst des Herstellers findest du auf dessen Webseite oder in der Bedienungsanleitung. Der Installateur, der das Gerät wartet, kann ihn ebenfalls verständigen.</p>';
   if (a.question) h += '<div style="margin-top:12px"><b>❓ ' + esc(a.question) + '</b><div class="zip"><input id="fu" maxlength="400" placeholder="Deine Antwort" style="max-width:none;text-align:left;letter-spacing:0;font-weight:400;font-size:16px" /><button class="btn primary" id="fuGo" type="button">Weiter</button></div></div>';
   h += '<button class="btn outline" id="again" type="button">＋ Neue Frage</button></div>';
@@ -282,7 +283,7 @@ function renderFirmSearch(a) {
     return;
   }
   $('firms').innerHTML = '<div class="sec">' + (a.who === 'diy' ? 'Lieber vom Profi? Betriebe in deiner Nähe' : 'Betriebe in deiner Nähe') + '</div>' +
-    (navigator.geolocation ? '<button class="btn primary" id="nearGo" type="button">📍 Betriebe in meiner Nähe</button><p class="muted" style="text-align:center;margin:8px 0 0">oder Postleitzahl:</p>' : '') +
+    (navigator.geolocation ? '<button class="btn primary" id="nearGo" type="button"><i class="ic ic-ort"></i>Betriebe in meiner Nähe</button><p class="muted" style="text-align:center;margin:8px 0 0">oder Postleitzahl:</p>' : '') +
     '<div class="zip"><input id="zip" inputmode="numeric" maxlength="' + (land === 'DE' ? 5 : 4) + '" placeholder="PLZ" value="' + esc(store.get('ih.zip') || '') + '" aria-label="Postleitzahl" /><button class="btn primary" id="zipGo" type="button">Suchen</button></div><div id="fl"></div>';
   $('zipGo').onclick = () => searchFirms(a);
   $('zip').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchFirms(a); });
@@ -330,16 +331,16 @@ function showFirms(a, list, near, zip) {
     (f.distance_km != null ? ' · ' + km(f.distance_km) + ' entfernt' : f.nearness === 4 ? ' · in deinem Ort' : '') + '</div></div>' +
     ((f.trades || []).indexOf('notdienst') >= 0 ? '<span class="badge">Notdienst</span>' : '') + '</div>' + (f.blurb ? '<p style="margin:8px 0 0">' + esc(f.blurb) + '</p>' : '') +
     ((f.trades || []).filter((t) => t !== 'notdienst').length ? '<div class="muted" style="margin-top:4px">' + (f.trades || []).filter((t) => t !== 'notdienst').map((t) => esc(TRADES[t] || t)).join(' · ') + '</div>' : '') +
-    '<div class="acts">' + (f.phone ? '<a href="tel:' + esc(String(f.phone).replace(/[^\d+]/g, '')) + '">📞 Anrufen</a>' : '') + '<button class="p" type="button" data-i="' + i + '">✉️ Anfrage senden</button>' +
+    '<div class="acts">' + (f.phone ? '<a href="tel:' + esc(String(f.phone).replace(/[^\d+]/g, '')) + '"><i class="ic ic-tel"></i>Anrufen</a>' : '') + '<button class="p" type="button" data-i="' + i + '"><i class="ic ic-mail"></i>Anfrage senden</button>' +
     (f.review_url ? '<a href="' + esc(f.review_url) + '" target="_blank" rel="noopener" style="border:0;padding:9px 4px">⭐ Bewertungen</a>' : '') + '</div></div>').join('');
-  $('fl').insertAdjacentHTML('beforeend', '<a class="card" style="display:block;text-decoration:none;color:var(--text)" href="' + mapsUrl(a, zip) + '" target="_blank" rel="noopener"><b>🗺️ Alle Betriebe in der Umgebung</b><p class="muted">In Google Maps mit Telefonnummer, Öffnungszeiten und Bewertungen, zum direkten Anrufen.</p></a>');
+  $('fl').insertAdjacentHTML('beforeend', '<a class="card" style="display:block;text-decoration:none;color:var(--text)" href="' + mapsUrl(a, zip) + '" target="_blank" rel="noopener"><b><i class="ic ic-ort"></i>Alle Betriebe in der Umgebung</b><p class="muted">In Google Maps mit Telefonnummer, Öffnungszeiten und Bewertungen, zum direkten Anrufen.</p></a>');
   $('fl').insertAdjacentHTML('beforeend', '<p class="muted" style="text-align:center;font-size:12px">Reihenfolge: ' + (near ? 'Entfernung' : 'Nähe zu deiner PLZ') + ', passende Leistung. Keine bezahlte Platzierung. Gezeigt werden Betriebe, die AngebotDex nutzen und sich freigeschaltet haben.</p>');
   $('fl').querySelectorAll('button[data-i]').forEach((b) => { b.onclick = () => openReq(list[Number(b.dataset.i)], a); });
 }
 
 function openReq(f, a) {
   reqFirm = f; reqKind = a.who === 'diy' ? 'maintenance' : 'fault';
-  $('dlgTitle').textContent = '✉️ Anfrage an ' + f.name;
+  $('dlgTitle').textContent = 'Anfrage an ' + f.name;
   $('rMsg').value = [asked, a ? 'Einschätzung des Helfers: ' + a.title : ''].filter(Boolean).join('\n');
   try { const c = JSON.parse(store.get('ih.contact') || '{}'); $('rName').value = c.name || ''; $('rPhone').value = c.phone || ''; $('rMail').value = c.email || ''; } catch (e) {}
   $('rErr').textContent = ''; $('rNote').textContent = 'Deine Angaben gehen nur an ' + f.name + ', damit der Betrieb dich kontaktieren kann.';
@@ -406,7 +407,7 @@ if (SR) {
     try { rec.start(); $('mic').classList.add('on'); $('mic').textContent = '■'; } catch (e) {}
   };
   rec.onresult = (e) => { let t = ''; for (const r of e.results) t += r[0].transcript; $('q').value = base + t; $('q').dispatchEvent(new Event('input')); };
-  rec.onend = () => { $('mic').classList.remove('on'); $('mic').textContent = '🎙'; };
+  rec.onend = () => { $('mic').classList.remove('on'); $('mic').innerHTML = '<i class="ic ic-mikro"></i>'; };
 }
 </script>
 </body>

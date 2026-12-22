@@ -63,6 +63,7 @@
   @keyframes p { 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap" id="app">
@@ -151,14 +152,14 @@ function render(p) {
     </div>
     <div class="card" id="actions">
       <button class="btn primary" type="button" data-req="maintenance">Wartung anfragen</button>
-      ${o.phone ? `<a class="btn outline" href="tel:${esc(o.phone.replace(/[^+0-9]/g, ''))}">📞 ${esc(o.name || 'Fachbetrieb')} anrufen</a>` : ''}
-      <button class="btn outline" type="button" data-req="fault">🚨 Störung melden</button>
+      ${o.phone ? `<a class="btn outline" href="tel:${esc(o.phone.replace(/[^+0-9]/g, ''))}"><i class="ic ic-tel"></i>${esc(o.name || 'Fachbetrieb')} anrufen</a>` : ''}
+      <button class="btn outline" type="button" data-req="fault"><i class="ic ic-alarm"></i>Störung melden</button>
       ${o.email && /^[^@\s?&#<>"]+@[^@\s?&#<>"]+\.[^@\s?&#<>"]+$/.test(o.email) ? `<div class="note" style="margin-top:12px">Lieber per Mail? <a href="mailto:${esc(o.email)}?subject=${subject}&body=${body}">Wartung</a> · <a href="mailto:${esc(o.email)}?subject=${stoer}">Störung</a></div>` : ''}
       <div class="note">Bei Gasgeruch: Fenster öffnen, keine Schalter betätigen, Haus verlassen und den Gas-Notruf 128 (AT) bzw. 112 wählen.</div>
     </div>
-    <details class="card tips"><summary>💡 Tipps für Ihre Anlage</summary><ul>${(TIPS[a.kind] || TIPS_DEFAULT).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="note" style="margin-top:8px">Allgemeine Hinweise — Bedienungsanleitung beachten und im Zweifel Ihren Fachbetrieb fragen.</div></details>
+    <details class="card tips"><summary><i class="ic ic-info"></i>Tipps für Ihre Anlage</summary><ul>${(TIPS[a.kind] || TIPS_DEFAULT).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="note" style="margin-top:8px">Allgemeine Hinweise — Bedienungsanleitung beachten und im Zweifel Ihren Fachbetrieb fragen.</div></details>
     ${p.jobs && p.jobs.length ? `<div class="card"><h2>Verlauf</h2>${p.jobs.map((j) => `<div class="job"><span>${esc(JOBS[j.type] || 'Einsatz')}</span><span>${fmt(j.date)}</span></div>`).join('')}</div>` : ''}
-    <a class="btn outline" href="/zuhause/">🏠 Alle meine Anlagen &amp; Protokolle — Mein Zuhause</a>
+    <a class="btn outline" href="/zuhause/"><i class="ic ic-haus"></i>Alle meine Anlagen &amp; Protokolle — Mein Zuhause</a>
     <div class="note">${p.demo ? '<b>Beispiel-Anlagenpass</b> · ' : ''}Dieser Anlagenpass zeigt nur Anlagendaten und den Wartungsstand — keine persönlichen Daten. Protokolle und Termine sehen Sie nach Anmeldung in „Mein Zuhause“, wenn Ihr Fachbetrieb es freigegeben hat.<br/>Erstellt mit <a href="https://installateurdex.dexware.app">AngebotDex</a> · <a href="https://installateurdex.dexware.app/impressum.html" rel="noopener">Impressum</a> · <a href="https://installateurdex.dexware.app/datenschutz.html" rel="noopener">Datenschutz</a></div>`;
   app.querySelectorAll('[data-req]').forEach((b) => b.addEventListener('click', () => openForm(p, b.dataset.req)));
   app.querySelectorAll('[data-rec]').forEach((b) => b.addEventListener('click', () => openForm(p, 'quote', (p.recommendations || [])[Number(b.dataset.rec)]?.title)));
@@ -181,7 +182,7 @@ function openForm(p, kind, recTitle) {
   const gasLike = ['gas', 'oil', 'pellet'].includes(p.asset.kind);
   const box = document.getElementById('actions');
   box.innerHTML = `
-    <h2>${fault ? '🚨 Störung melden' : quote ? '💶 Angebot anfragen' : '🗓️ Wartung anfragen'}</h2>
+    <h2>${fault ? '<i class="ic ic-alarm"></i>Störung melden' : quote ? '<i class="ic ic-blatt"></i>Angebot anfragen' : '<i class="ic ic-kal"></i>Wartung anfragen'}</h2>
     ${quote && recTitle ? `<p class="sub" style="margin:0 0 6px">zu: <b>${esc(recTitle)}</b> — unverbindlich, ${esc(o.name || 'Ihr Fachbetrieb')} meldet sich mit einem Angebot.</p>` : ''}
     ${fault && gasLike ? `<div class="status due" style="margin:0 0 12px">Gasgeruch?<small>Nicht über dieses Formular! Fenster öffnen, keine Schalter betätigen, Haus verlassen, Gas-Notruf 128 (AT) bzw. 112.</small></div>` : ''}
     <form id="req" novalidate>
@@ -189,7 +190,7 @@ function openForm(p, kind, recTitle) {
         : fault ? `<label>Was ist los?<textarea name="message" rows="4" maxlength="2000" placeholder="z. B. Anlage zeigt Fehler F28, kein Warmwasser seit heute früh" required></textarea></label>`
               : `<label>Wunschtermin <span class="opt">(optional)</span><input name="preferred" maxlength="200" placeholder="z. B. nächste Woche vormittags" /></label>
                  <label>Nachricht <span class="opt">(optional)</span><textarea name="message" rows="3" maxlength="2000"></textarea></label>`}
-      <label class="photo-pick">${fault ? '📷 Foto vom Display / Fehlercode' : quote ? '📷 Foto der Stelle' : '📷 Foto'} <span class="opt">(optional)</span>
+      <label class="photo-pick">${fault ? '<i class="ic ic-foto"></i>Foto vom Display / Fehlercode' : quote ? '<i class="ic ic-foto"></i>Foto der Stelle' : '<i class="ic ic-foto"></i>Foto'} <span class="opt">(optional)</span>
         <input name="photo" type="file" accept="image/*" capture="environment" id="photo" />
         <span class="photo-hint" id="photoHint">${fault ? 'Hilft Ihrem Fachbetrieb, das richtige Ersatzteil gleich mitzubringen.' : 'z. B. Typenschild oder die Stelle, um die es geht.'}</span>
         <img id="photoPrev" alt="" hidden />
@@ -249,10 +250,10 @@ function openForm(p, kind, recTitle) {
       err.textContent = ERR[res.error] || 'Das hat gerade nicht geklappt. Bitte später erneut versuchen oder den Betrieb anrufen.';
       return;
     }
-    box.innerHTML = `<div class="done"><div style="font-size:40px">✅</div><h2>Anfrage gesendet</h2>
+    box.innerHTML = `<div class="done"><div class="zeichen gut"><i class="ic ic-ok"></i></div><h2>Anfrage gesendet</h2>
       <p>${esc(o.name || 'Ihr Fachbetrieb')} meldet sich bei Ihnen${fault ? ' so schnell wie möglich' : quote ? ' mit einem Angebot' : ' mit einem Terminvorschlag'}.</p>
       ${p.demo ? '<p class="note">Beispiel — es wurde nichts gesendet.</p>' : ''}
-      ${o.phone && fault ? `<a class="btn outline" href="tel:${esc(o.phone.replace(/[^+0-9]/g, ''))}">📞 Dringend? Jetzt anrufen</a>` : ''}</div>`;
+      ${o.phone && fault ? `<a class="btn outline" href="tel:${esc(o.phone.replace(/[^+0-9]/g, ''))}"><i class="ic ic-tel"></i>Dringend? Jetzt anrufen</a>` : ''}</div>`;
   };
 }
 
@@ -274,7 +275,7 @@ function shrink(file) {
   });
 }
 
-function fail(msg) { app.innerHTML = `<div class="center"><div style="font-size:40px">🔧</div><p>${esc(msg)}</p></div>`; }
+function fail(msg) { app.innerHTML = `<div class="center"><div class="zeichen"><i class="ic ic-link"></i></div><p>${esc(msg)}</p></div>`; }
 
 const QS = new URLSearchParams(location.search);
 const TOKEN = (QS.get('t') || '').toLowerCase();

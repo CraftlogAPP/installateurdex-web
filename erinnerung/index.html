@@ -20,10 +20,11 @@
   button:disabled { opacity: .6; cursor: default; }
   .note { font-size: 12px; color: var(--muted); text-align:center; margin-top: 18px; } .note a { color: var(--muted); }
 </style>
+<link rel="stylesheet" href="/assets/kunden.css" media="screen" />
 </head>
 <body>
 <div class="wrap"><div class="card" id="box">
-  <div style="font-size:40px">🔔</div>
+  <div class="zeichen"><i class="ic ic-glocke"></i></div>
   <h1>Wartungs-Erinnerungen per E-Mail?</h1>
   <p>Ihr Fachbetrieb möchte Sie per E-Mail erinnern, wenn die Wartung Ihrer Anlage fällig ist.</p>
   <ul>
@@ -41,12 +42,12 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const box = document.getElementById('box');
 const t = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const show = (emoji, title, text) => { box.innerHTML = `<div style="font-size:40px">${emoji}</div><h1>${title}</h1><p>${text}</p>`; };
-if (!/^[0-9a-f]{32}$/.test(t)) show('🔧', 'Link ungültig', 'Dieser Bestätigungs-Link ist unvollständig. Bitte öffnen Sie ihn direkt aus der Mail.');
+const show = (emoji, title, text) => { box.innerHTML = `<div class="zeichen${emoji === 'ok' ? ' gut' : ''}"><i class="ic ic-${emoji}"></i></div><h1>${title}</h1><p>${text}</p>`; };
+if (!/^[0-9a-f]{32}$/.test(t)) show('link', 'Link ungültig', 'Dieser Bestätigungs-Link ist unvollständig. Bitte öffnen Sie ihn direkt aus der Mail.');
 // Bestätigt wird erst per Klick — nicht schon beim Öffnen (Link-Scanner der Mailprogramme öffnen Links automatisch).
 document.getElementById('go')?.addEventListener('click', async (e) => {
   e.target.disabled = true;
-  if (t === '0'.repeat(32)) return show('✅', 'Bestätigt', 'Beispiel — es wurde nichts geändert.');
+  if (t === '0'.repeat(32)) return show('ok', 'Bestätigt', 'Beispiel — es wurde nichts geändert.');
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reminder_confirm`, {
       method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' },
@@ -54,9 +55,9 @@ document.getElementById('go')?.addEventListener('click', async (e) => {
     });
     const j = r.ok ? await r.json() : null;
     j && j.ok
-      ? show('✅', 'Danke, bestätigt', `${j.org ? esc(j.org) : 'Ihr Fachbetrieb'} erinnert Sie per E-Mail, wenn eine Wartung fällig ist. Abbestellen geht jederzeit über den Link in jeder Mail.`)
-      : show('🔧', 'Nicht gefunden', 'Zu diesem Link gibt es keine Erinnerung (mehr). Bitte wenden Sie sich an Ihren Fachbetrieb.');
-  } catch { e.target.disabled = false; show('📶', 'Keine Verbindung', 'Bitte später erneut versuchen.'); }
+      ? show('ok', 'Danke, bestätigt', `${j.org ? esc(j.org) : 'Ihr Fachbetrieb'} erinnert Sie per E-Mail, wenn eine Wartung fällig ist. Abbestellen geht jederzeit über den Link in jeder Mail.`)
+      : show('link', 'Nicht gefunden', 'Zu diesem Link gibt es keine Erinnerung (mehr). Bitte wenden Sie sich an Ihren Fachbetrieb.');
+  } catch { e.target.disabled = false; show('funk', 'Keine Verbindung', 'Bitte später erneut versuchen.'); }
 });
 </script>
 </body>
