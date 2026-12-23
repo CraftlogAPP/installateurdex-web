@@ -57,6 +57,8 @@
   .note { font-size: 12px; color: var(--muted); text-align:center; margin-top: 18px; line-height: 1.5; } .note a { color: var(--muted); }
   .center { text-align:center; padding: 60px 10px; color: var(--muted); }
   .sigimg { max-width: 260px; height: auto; background: #fff; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px; }
+  .auftrag { border: 2px solid var(--brand); border-radius: 14px; padding: 12px 14px; margin-top: 18px; }
+  .auftrag h2 { margin-bottom: 2px; } .auftrag p { font-size: 13px; margin: 4px 0 0; }
   @media print {
     body { background: #fff; color: #000; } .card { box-shadow: none; border-color: #ccc; break-inside: avoid; animation: none; }
     .noprint { display: none !important; } details { display: block; } details > * { display: block !important; }
@@ -113,12 +115,38 @@ function vatGroups(lines) {
   return Object.keys(by).map(Number).sort((a, b) => b - a).map((r) => ({ rate: r, net: by[r], vat: Math.round((by[r] * r) / 100) }));
 }
 
-function quoteCard(o) {
-  const q = o.quote, f = o.firm;
-  const lines = (q.lines || []).map((l) => `<div class="line"><div><b>${esc(l.text)}</b><span>${qtyTxt(l.qty)} ${esc(l.unit)} × ${eur(l.unitPriceCents)}</span></div>
+function linesHtml(q) {
+  return (q.lines || []).map((l) => `<div class="line"><div><b>${esc(l.text)}</b><span>${qtyTxt(l.qty)} ${esc(l.unit)} × ${eur(l.unitPriceCents)}</span></div>
     <div class="sum">${eur(Math.round(Number(l.qty || 0) * Number(l.unitPriceCents || 0)))}</div></div>`).join('');
-  const klein = q.vatMode === 'kleinunternehmer' || f.kleinunternehmer;
-  const rc = q.vatMode === 'reverseCharge';
+}
+
+/** Steuer-Art wie im Angebot: 'klein' (keine USt), 'rc' (Steuerschuld beim Empfänger) oder 'normal'. */
+function steuerArt(o) {
+  if (o.quote.vatMode === 'kleinunternehmer' || o.firm.kleinunternehmer) return 'klein';
+  return o.quote.vatMode === 'reverseCharge' ? 'rc' : 'normal';
+}
+
+/** Zusammenfassung direkt über dem Bestell-Knopf (§ 312j Abs. 2 BGB, § 8 Abs. 1 FAGG): Positionen, Gesamtpreis, Gültigkeit. */
+function auftragHtml(o) {
+  const q = o.quote, art = steuerArt(o);
+  const preis = art === 'normal' ? 'Gesamtpreis inkl. USt' : 'Gesamtpreis';
+  const steuer = art === 'klein' ? 'Keine Umsatzsteuer (Kleinunternehmer).'
+    : art === 'rc' ? 'Umsatzsteuer schuldet der Leistungsempfänger (Reverse Charge).'
+    : `Positionen ohne USt, darin enthaltene USt ${eur(q.vatCents)}.`;
+  return `<div class="auftrag"><h2>Ihr Auftrag</h2>
+    <div>${linesHtml(q) || '<p>Keine Positionen.</p>'}</div>
+    <div class="tot big"><span>${preis}</span><span>${eur(q.grossCents)}</span></div>
+    <p>${esc(steuer)}</p>
+    ${q.validUntil ? `<p>Angebot gültig bis ${dateTxt(q.validUntil)}.</p>` : ''}
+  </div>`;
+}
+
+function quoteCard(o) {
+  const q = o.quote;
+  const lines = linesHtml(q);
+  const art = steuerArt(o);
+  const klein = art === 'klein';
+  const rc = art === 'rc';
   const taxes = klein || rc ? `<div class="tot"><span>${klein ? 'Keine Umsatzsteuer (Kleinunternehmer)' : 'Umsatzsteuer schuldet der Leistungsempfänger'}</span><span></span></div>`
     : vatGroups(q.lines || []).map((g) => `<div class="tot"><span>zzgl. ${g.rate} % USt</span><span>${eur(g.vat)}</span></div>`).join('');
   return `<div class="card">
@@ -166,8 +194,8 @@ function render() {
     const d = o.decision || {};
     const vb = o.consumer && d.earlyStart != null ? window.IdxWiderruf.vorzeitigerBeginnText(!!d.earlyStart) : null;
     app.innerHTML = top + `<div class="card"><div class="check"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38"/><path d="M24 41 l11 11 l22 -24"/></svg></div>
-      <h1 style="text-align:center">Angebot angenommen</h1>
-      <p style="text-align:center">${esc(d.name || '')}${d.at ? ' · ' + dateTimeTxt(d.at) : ''}</p>
+      <h1 style="text-align:center">Auftrag erteilt</h1>
+      <p style="text-align:center">Angebot ${esc(q.number)} zahlungspflichtig beauftragt<br>${esc(d.name || '')}${d.at ? ' · ' + dateTimeTxt(d.at) : ''}</p>
       <p style="text-align:center">${esc(f.name || 'Ihr Fachbetrieb')} wurde benachrichtigt und meldet sich zur Terminabstimmung.</p>
       ${vb ? `<div class="warn"><small>${esc(vb.gewaehlt === 'ja' ? vb.ja : vb.nein)}</small></div>` : ''}
       <button class="btn outline noprint" onclick="window.print()"><i class="ic ic-druck"></i>Bestätigung drucken oder als PDF speichern</button></div>`
@@ -200,7 +228,7 @@ function renderAccept(top) {
   const vb = window.IdxWiderruf.vorzeitigerBeginnText(true);
   app.innerHTML = top + `<div class="card">
     <h1>Angebot ${esc(q.number)} annehmen</h1>
-    <p>Gesamt <b style="color:var(--text)">${eur(q.grossCents)}</b>. Mit Ihrer Unterschrift beauftragen Sie ${esc(f.name || 'den Betrieb')} verbindlich mit den Leistungen aus diesem Angebot.</p>
+    <p>Mit Ihrer Unterschrift und dem Knopf „Zahlungspflichtig beauftragen“ beauftragen Sie ${esc(f.name || 'den Betrieb')} kostenpflichtig mit den Leistungen aus diesem Angebot zum unten genannten Gesamtpreis.</p>
     ${o.consumer ? `<div class="warn"><small>Als Privatkunde haben Sie ein gesetzliches Widerrufsrecht von 14 Tagen.</small></div>${widerrufHtml(o, false)}
       <label>${esc(vb.frage)}</label>
       <div class="choice" data-v="1"><input type="radio" name="vb" id="vb1" value="1"><label for="vb1" style="margin:0;font-weight:600">${esc(vb.ja)}</label></div>
@@ -209,8 +237,9 @@ function renderAccept(top) {
     <input type="text" id="nm" autocomplete="name" maxlength="120" value="${esc(q.recipient || '')}">
     <label>Ihre Unterschrift</label>
     <div class="sig"><canvas id="cv"></canvas><span class="hint" id="hint">Hier mit dem Finger unterschreiben</span><button class="clear" id="clr" type="button">Löschen</button></div>
+    ${auftragHtml(o)}
     <div class="err" id="err"></div>
-    <button class="btn primary" id="ok">Verbindlich annehmen</button>
+    <button class="btn primary" id="ok">Zahlungspflichtig beauftragen</button>
     <button class="btn link" id="back">Zurück zum Angebot</button>
   </div>` + foot();
   document.getElementById('back').onclick = () => { view = 'quote'; render(); };
@@ -232,7 +261,7 @@ function renderAccept(top) {
     if (name.length < 2) { err.textContent = 'Bitte Ihren Namen eintragen.'; return; }
     if (pad.empty()) { err.textContent = 'Bitte unterschreiben Sie im Feld oben.'; return; }
     err.textContent = '';
-    ev.target.disabled = true; ev.target.textContent = 'Wird gesendet …';
+    ev.target.disabled = true; ev.target.textContent = 'Auftrag wird gesendet …';
     const sig = pad.png();
     if (o.demo) {
       offer = { ...o, state: 'accepted', decision: { at: new Date().toISOString(), name, earlyStart: early } };
@@ -240,9 +269,9 @@ function renderAccept(top) {
     }
     const r = await rpc('quote_decide', { p_token: token, p_accept: true, p_name: name, p_signature: sig, p_early_start: early });
     if (r && r.ok) { await load(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    ev.target.disabled = false; ev.target.textContent = 'Verbindlich annehmen';
+    ev.target.disabled = false; ev.target.textContent = 'Zahlungspflichtig beauftragen';
     const msg = { name: 'Bitte Ihren vollständigen Namen eintragen.', signature: 'Die Unterschrift kam nicht an. Bitte erneut unterschreiben.', early_start: 'Bitte wählen Sie, wann mit den Arbeiten begonnen werden soll.',
-      accepted: 'Dieses Angebot wurde bereits angenommen.', declined: 'Dieses Angebot wurde bereits abgelehnt.', expired: 'Das Angebot ist abgelaufen.', canceled: 'Das Angebot wurde zurückgezogen.' };
+      accepted: 'Dieses Angebot wurde bereits angenommen und beauftragt.', declined: 'Dieses Angebot wurde bereits abgelehnt.', expired: 'Das Angebot ist abgelaufen.', canceled: 'Das Angebot wurde zurückgezogen.' };
     err.textContent = (r && msg[r.error]) || 'Das hat nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.';
     if (r && ['accepted', 'declined', 'expired', 'canceled'].includes(r.error)) setTimeout(load, 1500);
   };
