@@ -192,7 +192,7 @@ function openForm(p, kind, recTitle) {
                  <label>Nachricht <span class="opt">(optional)</span><textarea name="message" rows="3" maxlength="2000"></textarea></label>`}
       <label class="photo-pick">${fault ? '<i class="ic ic-foto"></i>Foto vom Display / Fehlercode' : quote ? '<i class="ic ic-foto"></i>Foto der Stelle' : '<i class="ic ic-foto"></i>Foto'} <span class="opt">(optional)</span>
         <input name="photo" type="file" accept="image/*" capture="environment" id="photo" />
-        <span class="photo-hint" id="photoHint">${fault ? 'Hilft Ihrem Fachbetrieb, das richtige Ersatzteil gleich mitzubringen.' : 'z. B. Typenschild oder die Stelle, um die es geht.'}</span>
+        <span class="photo-hint" id="photoHint">${fault ? 'Hilft Ihrem Fachbetrieb, das richtige Ersatzteil gleich mitzubringen. Der Fehlercode auf dem Foto kann von einer KI ausgelesen werden (Anthropic, USA).' : 'z. B. Typenschild oder die Stelle, um die es geht.'}</span>
         <img id="photoPrev" alt="" hidden />
       </label>
       <label>Ihr Name<input name="name" maxlength="120" autocomplete="name" /></label>
