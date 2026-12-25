@@ -1,47 +1,48 @@
 # AngebotDex
 
-> AngebotDex ist eine App von Dexware. Angebot einsprechen – mit deinen Preisen und deinem Logo. Dazu Wartungsprotokoll per Diktat und QR-Anlagenpass. Gratis: 2 Angebote im Monat, 3 Anlagen. Android-App bei Google Play, für iPhone und iPad bald. Pro 9,99 € im Monat oder 99,99 € im Jahr.
+> AngebotDex (früher InstallateurDex) ist eine App von Dexware. Angebot einsprechen, die App schreibt es mit deinen Preisen und deinem Logo. Für jedes Handwerk. 2 Angebote im Monat gratis. Android-App bei Google Play, für iPhone und iPad bald. Pro 9,99 € im Monat oder 99,99 € im Jahr.
 
 Sachliche Kurzinfo für Sprachmodelle und Suchdienste. Maßgeblich sind die Angaben auf https://installateurdex.dexware.app/. Anbieter: Dexware (https://dexware.app/), Kontakt: support@dexware.app.
 
 ## Was AngebotDex macht
 
-- Sprich einfach: Arbeiten, Messwerte, Material und Zeit diktieren, die App füllt das Protokoll und markiert unsichere Angaben zum Prüfen. Ein Foto vom Typenschild übernimmt die Anlagendaten, vom Lieferschein kommt die Materialliste.
-- Protokoll im Firmen-Look: Fotos, Unterschrift von Monteur und Kunde und GPS-Stempel, per WhatsApp oder Mail zum Kunden; mit Pro mit Logo, Firmenfarbe und einem von drei Layouts. Für F-Gas: Dichtheitskontrollen mit Fälligkeit und Kältemittel-Logbuch als PDF.
-- Wartungsradar, Touren und Team: Alle fälligen Anlagen über alle Kunden mit dem Umsatz, der darin steckt. Nahe Anlagen bündelt die App zu einer Tour samt Route. Mit Pro kommt montags dein Wochenbriefing, und Monteure treten mit einem Code bei.
+- Mit deinen Preisen: Die App nimmt Preise aus deiner Preisliste, deinen früheren Angeboten und deinem Stundensatz. Kennt sie einen nicht, steht „Preis fehlt“ dabei.
+- Dein Logo, deine Farbe: Drei Vorlagen und sechs Farben fürs PDF, dazu dein Logo und deine Texte oben und unten. Das ist auch gratis dabei.
+- Vom Angebot zur Rechnung: Angenommen? Mit Pro wird daraus mit einem Tipp die Rechnung. Kunde, Positionen und Preise sind schon drin.
+- Annehmen mit dem Finger, ohne Ausdrucken: Du schickst einen Link. Dein Kunde sieht das Angebot am Handy und nimmt es mit seiner Unterschrift an, ohne App, ohne Konto.
 
 ## Am PC im Dexware-Dashboard
 
-Was du und deine Monteure in der App erfassen, siehst du im Dexware-Dashboard am Computer — mit demselben Konto, ohne Installation.
+Was du in der App schreibst, siehst du im Dexware-Dashboard am Computer, mit demselben Konto und ohne Installation.
 
-- Plantafel: Termine je Monteur auf einer Wochentafel, verschieben per Ziehen. Überschneidungen sind markiert, vom Kunden gewählte Termine stehen mit drauf.
-- Anfragen vom Anlagenpass: „Störung melden“, „Wartung anfragen“ und „Angebot anfragen“ landen hier. Du setzt den Status, schlägst Termine vor und hältst eine interne Notiz fest.
-- Fällige Wartungen: Alle Anlagen mit nächster Wartung, dazu die Fristen für Dichtheitskontrolle (F-Gas) und Pflicht-Überprüfung nach Landesrecht, als CSV.
-- Angebote und Rechnungen: Ausstellen, Angebote nachfassen, Export für den Steuerberater und Kontoauszug abgleichen (für den Inhaber).
+- Angebote und Rechnungen: Angebote schreiben und nachfassen, mit Pro Rechnungen ausstellen. Dazu Export für den Steuerberater und Kontoauszug abgleichen (für den Inhaber).
+- Preisliste: Preisdatei vom Großhändler einlesen (Datanorm oder CSV), eigene Artikel anlegen, Aufschlag festlegen.
+- Kunden übernehmen: Deine Kundenliste aus Excel als CSV-Datei einlesen, danach steht sie in der App.
+- Team: Mitarbeiter per Code einladen und festlegen, wer Angebote und Rechnungen sehen darf.
 
 ## Für wen
 
-Für Installateure, Heizungs- und Klimabetriebe.
+Für Maler, Elektriker, Tischler, Fliesenleger, Garten- und Landschaftsbau, Installateure, Dachdecker, Bodenleger, Maurer und jedes andere Handwerk.
 
 ## Preise
 
-- Gratis (für immer): 2 verschickte Angebote je Kalendermonat; Bis 3 aktive Anlagen; Einsätze dokumentieren — nie gesperrt; Protokoll-PDF mit Wasserzeichen; Einmalig 5 KI-Proben (Diktat, Typenschild, Lieferschein); Beispiel-Kunden zum Ausprobieren
-- Pro: 9,99 € im Monat oder 99,99 € im Jahr. Enthält: 300 Diktat-Minuten im Monat; Unbegrenzt Anlagen und Einsätze; Protokolle mit Logo, Farbe und 3 Layouts; Wartungs-Erinnerung an deine Kunden per Mail; Team: je weiterem Monteur höchstens 2,50 € im Monat und +150 Diktat-Minuten
-- Stufen nach Teamgröße (ein Abo pro Betrieb, Monteure treten per Team-Code bei, brauchen kein eigenes Abo und bringen je 150 Diktat-Minuten mit):
-  - Pro (1 Monteur · 300 Diktat-Minuten): 9,99 € im Monat · 99,99 € im Jahr
-  - Team 3 (bis 3 Monteure · 600 Minuten): 14,99 € im Monat · 149,99 € im Jahr
-  - Team 5 (bis 5 Monteure · 900 Minuten): 19,99 € im Monat · 199,99 € im Jahr
-  - Team 10 (bis 10 Monteure · 1.650 Minuten): 29,99 € im Monat · 299,99 € im Jahr
-  - Größer (mehr als 10 Monteure): Angebot · auf Rechnung
+- Gratis (für immer): 2 verschickte Angebote je Kalendermonat; Einmalig 5 KI-Proben (Sprache oder Foto); Logo, 3 Vorlagen und 6 Farben; Link zum Annehmen mit Unterschrift; Eigene Preisliste
+- Pro: 9,99 € im Monat oder 99,99 € im Jahr. Enthält: Unbegrenzt Angebote verschicken; Rechnungen aus dem Angebot; 300 KI-Minuten im Monat; Team: je weiterem Mitarbeiter höchstens 2,50 € im Monat und +150 KI-Minuten
+- Stufen nach Teamgröße (ein Abo pro Betrieb, Mitarbeiter treten per Team-Code bei, brauchen kein eigenes Abo und bringen je 150 KI-Minuten mit):
+  - Pro (1 Person · 300 KI-Minuten): 9,99 € im Monat · 99,99 € im Jahr
+  - Team 3 (bis 3 Personen mit dir · 600 Minuten): 14,99 € im Monat · 149,99 € im Jahr
+  - Team 5 (bis 5 Personen mit dir · 900 Minuten): 19,99 € im Monat · 199,99 € im Jahr
+  - Team 10 (bis 10 Personen mit dir · 1.650 Minuten): 29,99 € im Monat · 299,99 € im Jahr
+  - Größer (mehr als 10 Personen): Angebot · auf Rechnung
 - Preise inkl. MwSt., Abo jederzeit kündbar.
 
 ## Kurz beantwortet
 
-- Brauche ich ein Konto? Ja, mit E-Mail oder „Mit Google anmelden“. Deine Monteure treten mit einem Einladungscode deinem Betrieb bei und brauchen kein eigenes Abo.
-- Funktioniert AngebotDex im Keller ohne Netz? Ja. Einsätze, Fotos und Unterschriften werden auf dem Handy gespeichert und übertragen, sobald wieder Netz da ist. Eine Sprachaufnahme bleibt bis dahin auf dem Gerät.
-- Wohin gehen meine Diktate? In der Regel wandelt die Spracherkennung deines Geräts das Gesprochene in Text um (Android: Google, iOS: Apple). Nur wenn sie nicht verfügbar ist, wird die Aufnahme verschlüsselt bei Mistral AI (Frankreich) in Text umgewandelt.
-- Kann ich eigene Prüfpunkte anlegen? Ja, mit Pro. Unter „Eigene Prüfpunkte & Messwerte“ blendest du Standardpunkte aus, ergänzt eigene und legst Messfelder mit Einheit an — je Anlagentyp und Einsatzart.
-- Kann ich AngebotDex erst mal ausprobieren? Ja. Nach der kurzen Tour legt ein Tipp zwei Beispiel-Kunden mit 6 Anlagen und Einsätzen an. Die zählen nicht gegen die 3 kostenlosen Anlagen und lassen sich mit einem Tipp löschen.
+- Erfindet die KI Preise? Nein, die KI setzt keine Preise. Die App nimmt sie aus deiner Preisliste, deinen früheren Angeboten und deinem Stundensatz. Kennt sie einen nicht, steht dort „Preis fehlt“, und das Angebot lässt sich erst senden, wenn er drinsteht. Sieh es trotzdem durch: Die KI kann eine Position falsch zuordnen.
+- Brauche ich ein Konto? Ja, mit E-Mail oder „Mit Google anmelden“. Deine Mitarbeiter treten mit einem Code deinem Betrieb bei und brauchen kein eigenes Abo.
+- Geht das auch ohne Netz? Deinen Text kannst du ohne Netz tippen, er bleibt am Handy stehen. Für den Entwurf der KI, zum Speichern des Angebots und zum Senden brauchst du Netz, damit die Nummern fortlaufend bleiben.
+- Wohin geht, was ich einspreche? In der Regel wandelt die Spracherkennung deines Geräts das Gesprochene in Text um (Android: Google, iOS: Apple). Nur wenn sie nicht verfügbar ist, geht die Aufnahme verschlüsselt an Mistral AI (Frankreich). Den Entwurf schreibt die KI von Anthropic (USA) aus deinem Text oder deinem Foto. Unser Server speichert weder die Aufnahme noch das Foto. Details stehen in der Datenschutzerklärung.
+- Ich führe schon Anlagen und Einsätze. Was ist damit? Sie bleiben. Du findest sie unter „Mehr“ → „Anlagen & Wartung“.
 - Alle Antworten: https://installateurdex.dexware.app/#faq
 
 ## Seiten
