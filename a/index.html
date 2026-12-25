@@ -99,10 +99,10 @@ const REMOTE = { viguide: 'ViGuide', myvaillant: 'myVAILLANT Pro', homecom: 'Hom
 const JOBS = { service:'Wartung', commissioning:'Inbetriebnahme', repair:'Störung / Reparatur', workReport:'Arbeitsbericht', pressureTest:'Druckprobe',
   flush:'Spülen & Befüllen', refrigerant:'Kältemittel-Eintrag', photoDoc:'Fotodoku' };
 
-const DEMO = { asset:{ name:'WP-001', kind:'hp_air', manufacturer:'Musterwerk', model:'AirHeat 7', build_year:'2026', install_date:'2026-10-15', power_kw:'7', refrigerant:'R290', refrigerant_kg:'0,9', interval_months:12,
-    contract:true, warranty_until:'2031-10-15', warranty_note:'nur mit jährlicher Wartung durch Fachbetrieb', remote_service:'other' },
+const DEMO = { asset:{ name:'WP-001', kind:'hp_air', manufacturer:'Musterwerk', model:'AirHeat 7', build_year:'2025', install_date:'2025-10-15', power_kw:'7', refrigerant:'R290', refrigerant_kg:'0,9', interval_months:12,
+    contract:true, warranty_until:'2030-10-15', warranty_note:'nur mit jährlicher Wartung durch Fachbetrieb', remote_service:'other' },
   org:{ name:'Installateur Muster GmbH (Beispiel)', phone:'+43 000 000000', email:'service@example.com', website:'', brand_color:'#B5651D' },
-  last_service:'2026-10-15T08:30:00Z', next_due:'2027-10-15', jobs:[{date:'2026-10-15T08:30:00Z', type:'commissioning'}], open_recommendations:1, recommendations:[{ title:'Isolierung der Außenleitung erneuern', severity:'amber' }], demo:true };
+  last_service:'2026-10-15T08:30:00Z', next_due:'2027-10-15', jobs:[{date:'2026-10-15T08:30:00Z', type:'service'}, {date:'2025-10-15T08:30:00Z', type:'commissioning'}], open_recommendations:1, recommendations:[{ title:'Isolierung der Außenleitung erneuern', severity:'amber' }], demo:true };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = (d) => d ? new Date(d).toLocaleDateString('de-AT', { day:'2-digit', month:'2-digit', year:'numeric' }) : '—';
@@ -123,14 +123,19 @@ function render(p) {
   // Pflicht-Dichtheitskontrolle (F-Gas-VO Art. 5) — vom Server berechnet aus Kältemittel und Füllmenge
   const lk = p.leak_check && p.leak_check.months ? p.leak_check : null;
   const lkDays = lk ? daysTo(lk.next) : null;
+  // last_service und next_due zählen am Server auch die Inbetriebnahme mit. „Gewartet“ und „Letzte Wartung“ stehen hier
+  // deshalb nur, wenn der Verlauf wirklich eine Wartung nennt (er enthält die letzten zwölf Einsätze).
+  const juengster = (...arten) => (p.jobs || []).filter((j) => arten.includes(j.type)).sort((x, y) => new Date(y.date) - new Date(x.date))[0];
+  const wartung = juengster('service');
+  const gewartet = !!wartung && juengster('service', 'commissioning') === wartung;
   const st = days === null ? ['never', 'Noch keine Wartung erfasst', 'Ihr Fachbetrieb trägt die Wartung hier ein.']
     : days <= 0 ? ['due', 'Wartung fällig', `Fällig seit ${fmt(p.next_due)} — bitte Termin vereinbaren.`]
-    : days <= 30 ? ['soon', `Wartung in ${days} Tagen fällig`, `Bis ${fmt(p.next_due)}`]
-    : ['ok', 'Anlage gewartet ✓', `Nächste Wartung bis ${fmt(p.next_due)}`];
+    : days <= 30 ? ['soon', `Wartung in ${days} ${days === 1 ? 'Tag' : 'Tagen'} fällig`, `Bis ${fmt(p.next_due)}`]
+    : ['ok', gewartet ? 'Anlage gewartet ✓' : 'Derzeit keine Wartung fällig', `Nächste Wartung bis ${fmt(p.next_due)}`];
   const rows = [
     ['Hersteller', [a.manufacturer, a.model].filter(Boolean).join(' ')], ['Leistung', a.power_kw && `${a.power_kw} kW`], ['Baujahr', a.build_year],
     ['In Betrieb seit', a.install_date && fmt(a.install_date)], ['Kältemittel', a.refrigerant && `${a.refrigerant}${a.refrigerant_kg ? ` · ${a.refrigerant_kg} kg` : ''}`],
-    ['Wartungsintervall', a.interval_months && `${a.interval_months} Monate`], ['Letzte Wartung', p.last_service && fmt(p.last_service)],
+    ['Wartungsintervall', a.interval_months && `${a.interval_months} Monate`], ['Letzte Wartung', wartung && fmt(wartung.date)],
     ['Dichtheitskontrolle', lk && `alle ${lk.months} Monate (F-Gas-Verordnung)${lk.last ? ` · zuletzt ${fmt(lk.last)}${lk.followup ? ' (undicht)' : ''}` : ''}${lk.next && lkDays > 30 ? ` · nächste bis ${fmt(lk.next)}` : ''}`],
     ['Garantie bis', a.warranty_until && `${fmt(a.warranty_until)}${a.warranty_note ? ` (${a.warranty_note})` : ''}`],
     ['Fernbetreuung', a.remote_service && `aktiv durch ${o.name || 'Ihren Fachbetrieb'} (${REMOTE[a.remote_service] || 'Herstellerportal'})`],

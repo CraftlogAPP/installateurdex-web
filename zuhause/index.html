@@ -374,7 +374,7 @@ function dueState(iso) {
   if (d === null) return { cls: '', text: 'Noch keine Wartung erfasst', d };
   if (d <= 0) return { cls: 'due', text: `Wartung fällig seit ${fmt(iso)}`, d };
   if (d <= 30) return { cls: 'soon', text: `Wartung in ${d} ${d === 1 ? 'Tag' : 'Tagen'}`, d };
-  return { cls: 'ok', text: `Gewartet · nächste bis ${fmt(iso)}`, d };
+  return { cls: 'ok', text: `Nächste Wartung bis ${fmt(iso)}`, d };
 }
 function ring(st, emoji) {
   const C = 2 * Math.PI * 24;
