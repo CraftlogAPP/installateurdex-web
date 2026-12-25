@@ -294,7 +294,7 @@ function renderFirmSearch(a) {
 
 async function rpc(name, args) {
   const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, { method: 'POST', headers: { apikey: SUPABASE_ANON, authorization: 'Bearer ' + SUPABASE_ANON, 'content-type': 'application/json' }, body: JSON.stringify(args) });
-  if (!r.ok) throw new Error('rpc');
+  if (!r.ok) throw Object.assign(new Error('rpc'), { status: r.status });
   return r.json();
 }
 
@@ -358,6 +358,7 @@ $('rSend').onclick = async () => {
   const c = { name: $('rName').value.trim(), phone: $('rPhone').value.trim(), email: $('rMail').value.trim() };
   if (!c.phone && !c.email) { $('rErr').textContent = 'Bitte Telefonnummer oder E-Mail angeben, damit der Betrieb dich erreicht.'; return; }
   store.set('ih.contact', JSON.stringify(c));
+  if (navigator.onLine === false) { $('rErr').textContent = 'Kein Netz: Die Anfrage ist noch nicht gesendet. Bitte versuch es mit Internet noch einmal.'; return; }
   $('rSend').disabled = true;
   try {
     const zip = store.get('ih.zip');
@@ -371,7 +372,9 @@ $('rSend').onclick = async () => {
       $('rErr').textContent = m[r && r.error] || 'Die Anfrage konnte gerade nicht gesendet werden.';
     }
   } catch (e) {
-    $('rErr').textContent = 'Die Anfrage konnte gerade nicht gesendet werden.';
+    // Keine Antwort: Die Anfrage kann trotzdem beim Betrieb sein, dann nicht „nicht gesendet“ sagen (25.12.2026)
+    $('rErr').textContent = e.status && e.status < 500 && e.status !== 408 ? 'Die Anfrage konnte gerade nicht gesendet werden.'
+      : 'Der Server hat nicht geantwortet. Vielleicht hat der Betrieb deine Anfrage trotzdem schon. Bitte warte kurz auf eine Rückmeldung, bevor du sie noch einmal sendest.';
   } finally {
     $('rSend').disabled = false;
   }
