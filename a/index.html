@@ -236,14 +236,16 @@ function openForm(p, kind, recTitle) {
       } catch { res = { error: 'offline' }; }
     }
     // Foto nachreichen (darf die Anfrage nie scheitern lassen — sie ist schon beim Betrieb).
+    let fotoFehlt = false;
     if (res.ok && res.id && photoB64 && !p.demo) {
       send.textContent = 'Foto wird übertragen …';
       try {
-        await fetch(`${SUPABASE_URL}/functions/v1/pass-photo`, {
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/pass-photo`, {
           method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: TOKEN, requestId: res.id, image: photoB64 }),
         });
-      } catch { /* egal */ }
+        fotoFehlt = !r.ok;
+      } catch { fotoFehlt = true; }
     }
     if (!res.ok) {
       send.disabled = false; send.textContent = 'Anfrage senden';
@@ -252,6 +254,7 @@ function openForm(p, kind, recTitle) {
     }
     box.innerHTML = `<div class="done"><div class="zeichen gut"><i class="ic ic-ok"></i></div><h2>Anfrage gesendet</h2>
       <p>${esc(o.name || 'Ihr Fachbetrieb')} meldet sich bei Ihnen${fault ? ' so schnell wie möglich' : quote ? ' mit einem Angebot' : ' mit einem Terminvorschlag'}.</p>
+      ${fotoFehlt ? '<p><b>Das Foto konnte nicht übertragen werden.</b> Halten Sie es bitte bereit, falls der Betrieb danach fragt.</p>' : ''}
       ${p.demo ? '<p class="note">Beispiel — es wurde nichts gesendet.</p>' : ''}
       ${o.phone && fault ? `<a class="btn outline" href="tel:${esc(o.phone.replace(/[^+0-9]/g, ''))}"><i class="ic ic-tel"></i>Dringend? Jetzt anrufen</a>` : ''}</div>`;
   };
@@ -275,7 +278,10 @@ function shrink(file) {
   });
 }
 
-function fail(msg) { app.innerHTML = `<div class="center"><div class="zeichen"><i class="ic ic-link"></i></div><p>${esc(msg)}</p></div>`; }
+function fail(msg, nochmal) {
+  app.innerHTML = `<div class="center"><div class="zeichen"><i class="ic ic-link"></i></div><p>${esc(msg)}</p>${nochmal ? '<button class="btn outline" type="button" id="nochmal">Erneut versuchen</button>' : ''}</div>`;
+  if (nochmal) document.getElementById('nochmal').onclick = () => location.reload();
+}
 
 const QS = new URLSearchParams(location.search);
 const TOKEN = (QS.get('t') || '').toLowerCase();
@@ -291,10 +297,12 @@ const FROM_REMINDER = QS.get('r') === '1';
       method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_token: t.toLowerCase() }),
     });
-    const p = r.ok ? await r.json() : null;
+    // Eine Störung am Server heißt nicht „gibt es nicht mehr“: null sagt nur der Server selbst
+    if (!r.ok) throw new Error(`Server ${r.status}`);
+    const p = await r.json();
     if (!p) return fail('Zu diesem Code gibt es keinen Anlagenpass (mehr). Bitte wenden Sie sich an Ihren Fachbetrieb.');
     render(p);
-  } catch { fail('Keine Verbindung. Bitte später erneut versuchen.'); }
+  } catch { fail('Der Anlagenpass kann gerade nicht geladen werden. Bitte versuchen Sie es in ein paar Minuten noch einmal.', true); }
 })();
 </script>
 </body>

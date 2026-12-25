@@ -97,7 +97,7 @@ async function rpc(name, body) {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
-    return r.ok ? r.json() : null;
+    return r.ok ? await r.json() : null;
   } catch { return null; }
 }
 
@@ -268,12 +268,12 @@ function renderAccept(top) {
       return render();
     }
     const r = await rpc('quote_decide', { p_token: token, p_accept: true, p_name: name, p_signature: sig, p_early_start: early });
-    if (r && r.ok) { await load(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (r && r.ok) { await load({ ...o, state: 'accepted', decision: { at: r.at, name, earlyStart: early } }); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     ev.target.disabled = false; ev.target.textContent = 'Zahlungspflichtig beauftragen';
     const msg = { name: 'Bitte Ihren vollständigen Namen eintragen.', signature: 'Die Unterschrift kam nicht an. Bitte erneut unterschreiben.', early_start: 'Bitte wählen Sie, wann mit den Arbeiten begonnen werden soll.',
       accepted: 'Dieses Angebot wurde bereits angenommen und beauftragt.', declined: 'Dieses Angebot wurde bereits abgelehnt.', expired: 'Das Angebot ist abgelaufen.', canceled: 'Das Angebot wurde zurückgezogen.' };
     err.textContent = (r && msg[r.error]) || 'Das hat nicht geklappt. Bitte prüfen Sie die Internetverbindung und versuchen Sie es erneut.';
-    if (r && ['accepted', 'declined', 'expired', 'canceled'].includes(r.error)) setTimeout(load, 1500);
+    if (r && ['accepted', 'declined', 'expired', 'canceled'].includes(r.error)) setTimeout(() => load(), 1500);
   };
 }
 
@@ -294,7 +294,7 @@ function renderDecline(top) {
     ev.target.disabled = true;
     if (o.demo) { offer = { ...o, state: 'declined', decision: { at: new Date().toISOString(), reason } }; return render(); }
     const r = await rpc('quote_decide', { p_token: token, p_accept: false, p_reason: reason || null });
-    if (r && r.ok) return load();
+    if (r && r.ok) return load({ ...o, state: 'declined', decision: { at: r.at, reason } });
     ev.target.disabled = false;
     document.getElementById('err').textContent = 'Das hat nicht geklappt. Bitte versuchen Sie es erneut.';
   };
@@ -340,10 +340,12 @@ function foot() {
     Bereitgestellt mit <a href="https://installateurdex.dexware.app/" rel="noopener">AngebotDex</a> · <a href="https://installateurdex.dexware.app/impressum.html" rel="noopener">Impressum</a> · <a href="https://installateurdex.dexware.app/datenschutz.html" rel="noopener">Datenschutz</a></div>`;
 }
 
-async function load() {
+/** entschieden: Stand nach einer eben gespeicherten Antwort. Er steht auch dann da, wenn das Nachladen scheitert. */
+async function load(entschieden) {
   if (token === 'demo') { offer = offer && offer.demo ? offer : DEMO; view = 'quote'; return render(); }
   if (!/^[0-9a-f]{32}$/.test(token)) { offer = { error: 'unknown' }; return render(); }
   const r = await rpc('quote_offer', { p_token: token });
+  if (!r && entschieden) { offer = entschieden; view = 'quote'; return render(); }
   if (!r) { app.innerHTML = `<div class="card"><h1>Keine Verbindung</h1><p>Das Angebot konnte gerade nicht geladen werden. Bitte prüfen Sie die Internetverbindung.</p><button class="btn primary" onclick="location.reload()">Erneut versuchen</button></div>`; return; }
   offer = r; view = 'quote'; render();
 }

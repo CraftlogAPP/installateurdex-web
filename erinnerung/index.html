@@ -53,11 +53,17 @@ document.getElementById('go')?.addEventListener('click', async (e) => {
       method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_token: t }),
     });
-    const j = r.ok ? await r.json() : null;
+    // Eine Störung am Server heißt nicht „gibt es nicht mehr“: Das sagt nur der Server selbst
+    if (!r.ok) throw new Error(`Server ${r.status}`);
+    const j = await r.json();
     j && j.ok
       ? show('ok', 'Danke, bestätigt', `${j.org ? esc(j.org) : 'Ihr Fachbetrieb'} erinnert Sie per E-Mail, wenn eine Wartung fällig ist. Abbestellen geht jederzeit über den Link in jeder Mail.`)
       : show('link', 'Nicht gefunden', 'Zu diesem Link gibt es keine Erinnerung (mehr). Bitte wenden Sie sich an Ihren Fachbetrieb.');
-  } catch { e.target.disabled = false; show('funk', 'Keine Verbindung', 'Bitte später erneut versuchen.'); }
+  } catch {
+    show('funk', 'Das hat gerade nicht geklappt', 'Bitte versuchen Sie es in ein paar Minuten noch einmal.');
+    box.insertAdjacentHTML('beforeend', '<button type="button" id="nochmal">Erneut versuchen</button>');
+    document.getElementById('nochmal').onclick = () => location.reload();
+  }
 });
 </script>
 </body>

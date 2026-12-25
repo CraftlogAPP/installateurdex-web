@@ -56,7 +56,9 @@ async function rpc(name, body) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
-  return r.ok ? r.json() : null;
+  // Eine Störung am Server heißt nicht „gibt es nicht mehr“: null sagt nur der Server selbst
+  if (!r.ok) throw new Error(`Server ${r.status}`);
+  return r.json();
 }
 
 /** Kalendereintrag (.ics) zum Herunterladen. */
@@ -102,7 +104,7 @@ function render(p) {
     let res = null;
     try { res = await rpc('pick_slot', { p_token: token, p_index: i }); } catch { res = null; }
     if (res && res.ok) return done(p, res.scheduled_at, res.scheduled_end);
-    if (res && res.error === 'already') return done(p, res.scheduled_at, p.slots.find((x) => x.start === res.scheduled_at)?.end || res.scheduled_at);
+    if (res && res.error === 'already') return done(p, res.scheduled_at, p.slots.find((x) => new Date(x.start).getTime() === new Date(res.scheduled_at).getTime())?.end || res.scheduled_at);
     app.querySelectorAll('.slot').forEach((x) => (x.disabled = false));
     document.getElementById('err').textContent = res && res.error === 'past' ? 'Dieser Termin ist schon vorbei — bitte einen anderen wählen.' : 'Das hat gerade nicht geklappt. Bitte erneut versuchen oder anrufen.';
   }));
@@ -114,9 +116,12 @@ function render(p) {
   if (!SUPABASE_URL || !SUPABASE_ANON) { app.innerHTML = '<div class="center">Die Terminwahl ist noch nicht freigeschaltet.</div>'; return; }
   try {
     const p = await rpc('slot_offer', { p_token: token });
-    if (!p) { app.innerHTML = '<div class="center">Zu diesem Link gibt es (keinen) Terminvorschlag mehr. Bitte wenden Sie sich an Ihren Fachbetrieb.</div>'; return; }
+    if (!p) { app.innerHTML = '<div class="center">Zu diesem Link gibt es keinen Terminvorschlag mehr. Bitte wenden Sie sich an Ihren Fachbetrieb.</div>'; return; }
     render(p);
-  } catch { app.innerHTML = '<div class="center">Keine Verbindung. Bitte später erneut versuchen.</div>'; }
+  } catch {
+    app.innerHTML = '<div class="center">Der Terminvorschlag kann gerade nicht geladen werden. Bitte versuchen Sie es in ein paar Minuten noch einmal.<button class="btn outline" type="button" id="nochmal">Erneut versuchen</button></div>';
+    document.getElementById('nochmal').onclick = () => location.reload();
+  }
 })();
 </script>
 </body>
