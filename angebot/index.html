@@ -85,7 +85,7 @@ const token = (new URLSearchParams(location.search).get('t') || '').toLowerCase(
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const DEMO = { ok: true, state: 'open', consumer: true, demo: true,
   firm: { name: 'Installateur Muster GmbH (Beispiel)', street: 'Hauptstraße 1', zip: '7000', city: 'Eisenstadt', land: 'AT', phone: '+43 2682 000000', email: 'office@beispiel.at' },
-  quote: { number: 'AN-2026-0042', issuedAt: inDays(0), validUntil: inDays(30), recipient: 'Familie Beispiel', intro: 'Vielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen an:',
+  quote: { number: `AN-${inDays(0).slice(0, 4)}-0042`, issuedAt: inDays(0), validUntil: inDays(30), recipient: 'Familie Beispiel', intro: 'Vielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen an:',
     notes: 'Die Arbeiten dauern voraussichtlich zwei Tage.', vatMode: 'normal',
     lines: [{ text: 'Luft-Wasser-Wärmepumpe 8 kW inkl. Montage', qty: 1, unit: 'pauschal', unitPriceCents: 1450000, vatRate: 20 },
             { text: 'Hydraulischer Abgleich', qty: 1, unit: 'pauschal', unitPriceCents: 45000, vatRate: 20 },
