@@ -75,7 +75,7 @@ const SUPABASE_URL = 'https://hqudwsxvjhdwfleboklz.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxdWR3c3h2amhkd2ZsZWJva2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODgyMjQsImV4cCI6MjEwOTQ2NDIyNH0.p5SvVCHjeNGDITr4bZqUgeN9FUXo_YHZo0UVeSYKl0k';
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Betrieb in der Schweiz: Franken und MWST. Wird vor jedem Zeichnen aus dem Angebot gesetzt.
+// Betrieb in der Schweiz oder in Liechtenstein: Franken und MWST. Wird vor jedem Zeichnen aus dem Angebot gesetzt.
 let ch = false;
 const geld = (c) => {
   if (!ch) return (Number(c || 0) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -237,7 +237,7 @@ function render() {
     return;
   }
   const f = o.firm, q = o.quote;
-  ch = f.land === 'CH';
+  ch = f.land === 'CH' || f.land === 'LI';
   let top = firmHead(f);
   if (o.demo) top += `<div class="warn noprint">Beispiel-Ansicht<small>So sieht Ihr Kunde ein Angebot. Annehmen ist hier nur zum Ausprobieren.</small></div>`;
 
@@ -249,7 +249,7 @@ function render() {
   }
   if (o.state === 'accepted') {
     const d = o.decision || {};
-    const vb = o.consumer && d.earlyStart != null ? window.IdxWiderruf.vorzeitigerBeginnText(!!d.earlyStart) : null;
+    const vb = o.consumer && d.earlyStart != null ? window.IdxWiderruf.vorzeitigerBeginnText(!!d.earlyStart, f.land) : null;
     app.innerHTML = top + `<div class="card"><div class="check"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38"/><path d="M24 41 l11 11 l22 -24"/></svg></div>
       <h1 style="text-align:center">Auftrag erteilt</h1>
       <p style="text-align:center">Angebot ${esc(q.number)} zahlungspflichtig beauftragt<br>${esc(d.name || '')}${d.at ? ' · ' + dateTimeTxt(d.at) : ''}</p>
@@ -284,14 +284,14 @@ function render() {
 
 function renderAccept(top) {
   const o = offer, f = o.firm, q = o.quote;
-  const vb = window.IdxWiderruf.vorzeitigerBeginnText(true);
+  const vb = window.IdxWiderruf.vorzeitigerBeginnText(true, f.land);
   app.innerHTML = top + `<div class="card">
     <h1>Angebot ${esc(q.number)} annehmen</h1>
     <p>Mit Ihrer Unterschrift und dem Knopf „Zahlungspflichtig beauftragen“ beauftragen Sie ${esc(f.name || 'den Betrieb')} kostenpflichtig mit den Leistungen aus diesem Angebot zum unten genannten Gesamtpreis.</p>
-    ${o.consumer ? `<div class="warn"><small>Als Privatkunde haben Sie ein gesetzliches Widerrufsrecht von 14 Tagen.</small></div>${widerrufHtml(o, false)}
+    ${o.consumer ? `<div class="warn"><small>Als Privatkunde haben Sie ein gesetzliches ${f.land === 'LI' ? 'Rücktrittsrecht' : 'Widerrufsrecht'} von 14 Tagen.</small></div>${widerrufHtml(o, false)}
       <label>${esc(vb.frage)}</label>
       <div class="choice" data-v="1"><input type="radio" name="vb" id="vb1" value="1"><label for="vb1" style="margin:0;font-weight:600">${esc(vb.ja)}</label></div>
-      <div class="choice" data-v="0"><input type="radio" name="vb" id="vb0" value="0"><label for="vb0" style="margin:0;font-weight:600">${esc(window.IdxWiderruf.vorzeitigerBeginnText(false).nein)}</label></div>` : ''}
+      <div class="choice" data-v="0"><input type="radio" name="vb" id="vb0" value="0"><label for="vb0" style="margin:0;font-weight:600">${esc(window.IdxWiderruf.vorzeitigerBeginnText(false, f.land).nein)}</label></div>` : ''}
     <label for="nm">Ihr Name</label>
     <input type="text" id="nm" autocomplete="name" maxlength="120" value="${esc(q.recipient || '')}">
     <label>Ihre Unterschrift</label>
@@ -449,8 +449,8 @@ async function load(entschieden) {
   if (token === 'demo') { offer = offer && offer.demo ? offer : DEMO; view = 'quote'; return render(); }
   if (!/^[0-9a-f]{32}$/.test(token)) { offer = { error: 'unknown' }; return render(); }
   const [r, w] = await Promise.all([rpc('quote_offer', { p_token: token }), rpc('quote_withdraw_info', { p_token: token })]);
-  // Nur Privatkunden in AT und DE. Fehlt die Server-Seite (oder die Antwort), bleibt alles wie ohne Schaltfläche.
-  if (r && r.consumer && w && w.ok) r.widerruf = w;
+  // Nur Privatkunden in AT und DE (in Liechtenstein ist die Schaltfläche keine Pflicht, Art. 14 Abs. 2 FAGG). Fehlt die Server-Seite (oder die Antwort), bleibt alles wie ohne Schaltfläche.
+  if (r && r.consumer && r.firm.land !== 'LI' && w && w.ok) r.widerruf = w;
   if (!r && entschieden) { offer = entschieden; view = 'quote'; return render(); }
   if (!r) { app.innerHTML = `<div class="card"><h1>Keine Verbindung</h1><p>Das Angebot konnte gerade nicht geladen werden. Bitte prüfen Sie die Internetverbindung.</p><button class="btn primary" onclick="location.reload()">Erneut versuchen</button></div>`; return; }
   offer = r; view = 'quote'; render();
