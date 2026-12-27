@@ -7,8 +7,12 @@
     return [f.street, [f.zip, f.city].filter(Boolean).join(' ')].filter(function (x) { return !!x && !!String(x).trim(); }).join(', ');
   }
 
-  /** land: 'AT' | 'DE'; firma: { name, street, zip, city, phone, email } → { titel, abschnitte, formularTitel, formular, quelle } */
-  function widerrufsbelehrung(land, f) {
+  /** Gestaltungshinweis 3 (DE Anlage 1 zu Art. 246a EGBGB, AT Anhang I Teil A FAGG): nur hier auf der Seite, weil es die Schaltfläche nur hier gibt */
+  var ONLINE = 'Sie können Ihr Widerrufsrecht auch online unter dem Link zu diesem Angebot mit der Schaltfläche „Vertrag widerrufen“ ausüben. Wenn Sie diese Online-Funktion nutzen, übermitteln wir Ihnen auf einem dauerhaften Datenträger (z. B. durch eine E-Mail) unverzüglich eine Eingangsbestätigung mit Informationen zum Inhalt der Widerrufserklärung sowie dem Datum und der Uhrzeit ihres Eingangs.';
+
+  /** land: 'AT' | 'DE'; firma: { name, street, zip, city, phone, email } → { titel, abschnitte, formularTitel, formular, quelle }
+   *  online: Die Schaltfläche „Vertrag widerrufen“ gibt es auf dieser Seite */
+  function widerrufsbelehrung(land, f, online) {
     if (land !== 'AT' && land !== 'DE') return null;
     var phone = f.phone && String(f.phone).trim();
     var email = f.email && String(f.email).trim();
@@ -24,6 +28,7 @@
         {
           text: 'Um Ihr Widerrufsrecht auszuüben, müssen Sie uns (' + kontakt + ') mittels einer eindeutigen Erklärung ' + beispiel + ' über Ihren Entschluss, diesen Vertrag zu widerrufen, informieren. Sie können dafür das beigefügte Muster-Widerrufsformular verwenden, das jedoch nicht vorgeschrieben ist.',
         },
+      ].concat(online ? [{ text: ONLINE }] : [], [
         { text: 'Zur Wahrung der Widerrufsfrist reicht es aus, dass Sie die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absenden.' },
         {
           h: 'Folgen des Widerrufs',
@@ -32,7 +37,7 @@
         {
           text: 'Haben Sie verlangt, dass die Dienstleistungen während der Widerrufsfrist beginnen soll, so haben Sie uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem Sie uns von der Ausübung des Widerrufsrechts hinsichtlich dieses Vertrags unterrichten, bereits erbrachten Dienstleistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Dienstleistungen entspricht.',
         },
-      ],
+      ]),
       formularTitel: 'Muster-Widerrufsformular',
       formular: [
         at

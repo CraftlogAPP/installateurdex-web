@@ -35,7 +35,7 @@
   .btn:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
   .btn[disabled] { opacity: .55; cursor: default; }
   label { display:block; font-weight: 800; margin: 14px 0 6px; }
-  input[type=text], textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg); color: var(--text); }
+  input[type=text], input[type=email], textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg); color: var(--text); }
   textarea { min-height: 90px; resize: vertical; }
   .sig { position: relative; border: 2px dashed var(--border); border-radius: 14px; background: #fff; touch-action: none; }
   .sig canvas { display:block; width: 100%; height: 180px; border-radius: 12px; }
@@ -89,7 +89,7 @@ const telHref = (p) => 'tel:' + String(p || '').replace(/[^0-9+]/g, '');
 const token = (new URLSearchParams(location.search).get('t') || '').toLowerCase();
 
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-const DEMO = { ok: true, state: 'open', consumer: true, demo: true,
+const DEMO = { ok: true, state: 'open', consumer: true, demo: true, widerruf: { can: false },
   firm: { name: 'Installateur Muster GmbH (Beispiel)', street: 'Hauptstraße 1', zip: '7000', city: 'Eisenstadt', land: 'AT', phone: '+43 2682 000000', email: 'office@beispiel.at' },
   quote: { number: `AN-${inDays(0).slice(0, 4)}-0042`, issuedAt: inDays(0), validUntil: inDays(30), recipient: 'Familie Beispiel', intro: 'Vielen Dank für Ihre Anfrage. Gerne bieten wir Ihnen an:',
     notes: 'Die Arbeiten dauern voraussichtlich zwei Tage.', vatMode: 'normal',
@@ -107,8 +107,18 @@ async function rpc(name, body) {
   } catch { return null; }
 }
 
+/** Widerruf abschicken (Server-Funktion: speichert, bestätigt per E-Mail, verständigt den Betrieb). null = keine Verbindung */
+async function widerrufSenden(name, email) {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/widerruf`, {
+      method: 'POST', headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ token, name, email }),
+    });
+    return await r.json();
+  } catch { return null; }
+}
+
 let offer = null;
-let view = 'quote'; // quote | accept | decline
+let view = 'quote'; // quote | accept | decline | widerruf
 
 function firmHead(f) {
   const addr = [f.street, [f.zip, f.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -175,7 +185,7 @@ function quoteCard(o) {
 }
 
 function widerrufHtml(o, open) {
-  const w = window.IdxWiderruf && window.IdxWiderruf.widerrufsbelehrung(o.firm.land, o.firm);
+  const w = window.IdxWiderruf && window.IdxWiderruf.widerrufsbelehrung(o.firm.land, o.firm, !!o.widerruf);
   if (!w) return '';
   return `<details${open ? ' open' : ''}><summary>${esc(w.titel)} lesen</summary>
     ${w.abschnitte.map((a) => `${a.h ? `<h3>${esc(a.h)}</h3>` : ''}<p>${esc(a.text)}</p>`).join('')}
@@ -190,6 +200,32 @@ function contactCard(f) {
   </div>`;
 }
 
+/** Karte mit der Schaltfläche, solange der Widerruf möglich ist (§ 356a BGB, § 13a FAGG) */
+function widerrufCard(o) {
+  if (!o.widerruf || !o.widerruf.can) return '';
+  return `<div class="card noprint"><p style="margin-top:0">Als Privatkunde können Sie diesen Vertrag hier online widerrufen. Einen Grund müssen Sie nicht angeben.</p>
+    <button class="btn outline" id="wr">Vertrag widerrufen</button></div>`;
+}
+function widerrufKnopf() {
+  const b = document.getElementById('wr');
+  if (b) b.onclick = () => { view = 'widerruf'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+}
+
+/** Nach dem Widerruf: nur der Eingang mit Datum und Uhrzeit, keine Aussage zur Wirksamkeit */
+function widerrufenCard(o) {
+  const w = o.widerruf.done, q = o.quote, f = o.firm;
+  const mail = o.demo ? 'Im Beispiel wird keine E-Mail verschickt.'
+    : w.receipt ? `Die Eingangsbestätigung ging per E-Mail an ${w.mail}. Schauen Sie bitte auch im Spam-Ordner nach.`
+    : 'Die Eingangsbestätigung per E-Mail ging noch nicht hinaus. Ihr Widerruf ist trotzdem gespeichert.';
+  return `<div class="card"><h1>Ihr Widerruf ist eingegangen</h1>
+      <p>Eingang: <b style="color:var(--text)">${dateTimeTxt(w.at)} Uhr</b></p>
+      <p>Vertrag: Angebot ${esc(q.number)}${o.decision?.at ? ', beauftragt am ' + dateTimeTxt(o.decision.at) + ' Uhr' : ''}<br>Name: ${esc(w.name)}</p>
+      <p>${esc(f.name || 'Ihr Fachbetrieb')} wurde benachrichtigt.</p>
+      <div class="${w.receipt ? 'ok' : 'warn'}"><small>${esc(mail)}</small></div>
+      ${!o.demo && !w.receipt ? '<button class="btn primary noprint" id="wr">E-Mail noch einmal senden</button>' : ''}
+      <button class="btn outline noprint" onclick="window.print()"><i class="ic ic-druck"></i>Drucken oder als PDF speichern</button></div>`;
+}
+
 function render() {
   const o = offer;
   if (!o || o.error) {
@@ -201,6 +237,12 @@ function render() {
   let top = firmHead(f);
   if (o.demo) top += `<div class="warn noprint">Beispiel-Ansicht<small>So sieht Ihr Kunde ein Angebot. Annehmen ist hier nur zum Ausprobieren.</small></div>`;
 
+  if (o.widerruf && view === 'widerruf' && (o.widerruf.can || o.widerruf.done)) return renderWiderruf(top);
+  if (o.widerruf && o.widerruf.done) {
+    app.innerHTML = top + widerrufenCard(o) + quoteCard(o) + `<div class="card">${widerrufHtml(o, false)}</div>` + contactCard(f) + foot();
+    widerrufKnopf();
+    return;
+  }
   if (o.state === 'accepted') {
     const d = o.decision || {};
     const vb = o.consumer && d.earlyStart != null ? window.IdxWiderruf.vorzeitigerBeginnText(!!d.earlyStart) : null;
@@ -210,7 +252,8 @@ function render() {
       <p style="text-align:center">${esc(f.name || 'Ihr Fachbetrieb')} wurde benachrichtigt und meldet sich zur Terminabstimmung.</p>
       ${vb ? `<div class="warn"><small>${esc(vb.gewaehlt === 'ja' ? vb.ja : vb.nein)}</small></div>` : ''}
       <button class="btn outline noprint" onclick="window.print()"><i class="ic ic-druck"></i>Bestätigung drucken oder als PDF speichern</button></div>`
-      + quoteCard(o) + (o.consumer ? `<div class="card">${widerrufHtml(o, false)}</div>` : '') + contactCard(f) + foot();
+      + widerrufCard(o) + quoteCard(o) + (o.consumer ? `<div class="card">${widerrufHtml(o, false)}</div>` : '') + contactCard(f) + foot();
+    widerrufKnopf();
     return;
   }
   if (o.state === 'declined') {
@@ -219,7 +262,8 @@ function render() {
   }
   if (o.state === 'expired' || o.state === 'canceled') {
     const why = o.state === 'expired' ? `Dieses Angebot war bis ${dateTxt(q.validUntil)} gültig.` : 'Dieses Angebot wurde vom Betrieb zurückgezogen.';
-    app.innerHTML = top + `<div class="card"><div class="warn">Annehmen nicht mehr möglich<small>${esc(why)} Gerne erstellt ${esc(f.name || 'Ihr Fachbetrieb')} Ihnen ein aktuelles Angebot.</small></div></div>` + quoteCard(o) + contactCard(f) + foot();
+    app.innerHTML = top + `<div class="card"><div class="warn">Annehmen nicht mehr möglich<small>${esc(why)} Gerne erstellt ${esc(f.name || 'Ihr Fachbetrieb')} Ihnen ein aktuelles Angebot.</small></div></div>` + widerrufCard(o) + quoteCard(o) + contactCard(f) + foot();
+    widerrufKnopf();
     return;
   }
 
@@ -275,11 +319,13 @@ function renderAccept(top) {
     ev.target.disabled = true; ev.target.textContent = 'Auftrag wird gesendet …';
     const sig = pad.png();
     if (o.demo) {
-      offer = { ...o, state: 'accepted', decision: { at: new Date().toISOString(), name, earlyStart: early } };
+      offer = { ...o, state: 'accepted', decision: { at: new Date().toISOString(), name, earlyStart: early }, widerruf: { can: true } };
       return render();
     }
+    // Vermerk, dass die Belehrung den Hinweis auf die Schaltfläche enthielt. Ohne ihn gilt die lange Frist, das schadet niemandem.
+    if (o.widerruf) await rpc('quote_withdraw_notice', { p_token: token });
     const r = await rpc('quote_decide', { p_token: token, p_accept: true, p_name: name, p_signature: sig, p_early_start: early });
-    if (r && r.ok) { await load({ ...o, state: 'accepted', decision: { at: r.at, name, earlyStart: early } }); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (r && r.ok) { await load({ ...o, state: 'accepted', decision: { at: r.at, name, earlyStart: early }, ...(o.widerruf ? { widerruf: { ...o.widerruf, can: true } } : {}) }); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     ev.target.disabled = false; ev.target.textContent = 'Zahlungspflichtig beauftragen';
     const msg = { name: 'Bitte Ihren vollständigen Namen eintragen.', signature: 'Die Unterschrift kam nicht an. Bitte erneut unterschreiben.', early_start: 'Bitte wählen Sie, wann mit den Arbeiten begonnen werden soll.',
       accepted: 'Dieses Angebot wurde bereits angenommen und beauftragt.', declined: 'Dieses Angebot wurde bereits abgelehnt.', expired: 'Das Angebot ist abgelaufen.', canceled: 'Das Angebot wurde zurückgezogen.' };
@@ -308,6 +354,49 @@ function renderDecline(top) {
     if (r && r.ok) return load({ ...o, state: 'declined', decision: { at: r.at, reason } });
     ev.target.disabled = false;
     document.getElementById('err').textContent = 'Das hat nicht geklappt. Bitte versuchen Sie es erneut.';
+  };
+}
+
+/** Zweiter Schritt: Angaben prüfen, „Widerruf bestätigen“. Pflicht sind nur Name, Vertrag und E-Mail für die Bestätigung. */
+function renderWiderruf(top) {
+  const o = offer, f = o.firm, q = o.quote, w = o.widerruf, nochmal = !!w.done;
+  app.innerHTML = top + `<div class="card">
+    <h1>${nochmal ? 'Eingangsbestätigung senden' : 'Vertrag widerrufen'}</h1>
+    <p>${nochmal ? 'Ihr Widerruf ist schon gespeichert. Prüfen Sie bitte Ihre E-Mail-Adresse.' : `Hiermit widerrufen Sie den Vertrag mit ${esc(f.name || 'Ihrem Fachbetrieb')}. Einen Grund müssen Sie nicht angeben.`}</p>
+    <label>Vertrag</label>
+    <p style="margin-top:0;color:var(--text)">Angebot ${esc(q.number)}${o.decision?.at ? ', beauftragt am ' + dateTimeTxt(o.decision.at) + ' Uhr' : ''}</p>
+    <label for="wn">Ihr Name</label>
+    <input type="text" id="wn" autocomplete="name" maxlength="120" value="${esc((nochmal ? w.done.name : o.decision?.name) || '')}"${nochmal ? ' readonly' : ''}>
+    <label for="wm">Ihre E-Mail-Adresse</label>
+    <input type="email" id="wm" autocomplete="email" inputmode="email" maxlength="254">
+    <p style="font-size:13px">Dorthin schicken wir sofort die Eingangsbestätigung mit Datum und Uhrzeit.</p>
+    <div class="err" id="err" role="alert"></div>
+    <button class="btn primary" id="ok">${nochmal ? 'E-Mail senden' : 'Widerruf bestätigen'}</button>
+    <button class="btn link" id="back">Zurück</button>
+  </div>` + contactCard(f) + foot();
+  document.getElementById('back').onclick = () => { view = 'quote'; render(); };
+  document.getElementById('ok').onclick = async (ev) => {
+    const err = document.getElementById('err'), knopf = ev.target, text = nochmal ? 'E-Mail senden' : 'Widerruf bestätigen';
+    const name = document.getElementById('wn').value.trim(), mail = document.getElementById('wm').value.trim();
+    if (name.length < 2) { err.textContent = 'Bitte Ihren Namen eintragen.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { err.textContent = 'Bitte Ihre E-Mail-Adresse prüfen.'; return; }
+    err.textContent = '';
+    knopf.disabled = true; knopf.textContent = 'Wird gesendet …';
+    const r = o.demo ? { ok: true, at: new Date().toISOString(), name, receipt: true } : await widerrufSenden(name, mail);
+    if (r && r.ok) {
+      if (nochmal && !r.receipt) {
+        knopf.disabled = false; knopf.textContent = text;
+        err.textContent = 'Die E-Mail ging noch nicht hinaus. Bitte versuchen Sie es in einer Minute noch einmal. Sie können diese Seite auch ausdrucken.';
+        return;
+      }
+      offer = { ...o, widerruf: { ...w, can: false, done: { at: r.at, name: r.name || name, receipt: r.receipt, mail } } };
+      view = 'quote'; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    knopf.disabled = false; knopf.textContent = text;
+    const direkt = `Sie können ihn auch direkt an ${f.name || 'Ihren Fachbetrieb'} schicken${f.email ? ': ' + f.email : '.'}`;
+    const msg = { name: 'Bitte Ihren vollständigen Namen eintragen.', email: 'Bitte Ihre E-Mail-Adresse prüfen.', closed: 'Über diese Seite geht der Widerruf nicht mehr. ' + direkt, not_possible: 'Über diese Seite geht der Widerruf nicht. ' + direkt };
+    err.textContent = (r && msg[r.error]) || 'Das hat nicht geklappt. Bitte prüfen Sie die Internetverbindung und tippen Sie noch einmal. ' + direkt;
   };
 }
 
@@ -355,7 +444,9 @@ function foot() {
 async function load(entschieden) {
   if (token === 'demo') { offer = offer && offer.demo ? offer : DEMO; view = 'quote'; return render(); }
   if (!/^[0-9a-f]{32}$/.test(token)) { offer = { error: 'unknown' }; return render(); }
-  const r = await rpc('quote_offer', { p_token: token });
+  const [r, w] = await Promise.all([rpc('quote_offer', { p_token: token }), rpc('quote_withdraw_info', { p_token: token })]);
+  // Nur Privatkunden in AT und DE. Fehlt die Server-Seite (oder die Antwort), bleibt alles wie ohne Schaltfläche.
+  if (r && r.consumer && w && w.ok) r.widerruf = w;
   if (!r && entschieden) { offer = entschieden; view = 'quote'; return render(); }
   if (!r) { app.innerHTML = `<div class="card"><h1>Keine Verbindung</h1><p>Das Angebot konnte gerade nicht geladen werden. Bitte prüfen Sie die Internetverbindung.</p><button class="btn primary" onclick="location.reload()">Erneut versuchen</button></div>`; return; }
   offer = r; view = 'quote'; render();
