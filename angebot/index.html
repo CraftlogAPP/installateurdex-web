@@ -203,7 +203,7 @@ function contactCard(f) {
 /** Karte mit der Schaltfläche, solange der Widerruf möglich ist (§ 356a BGB, § 13a FAGG) */
 function widerrufCard(o) {
   if (!o.widerruf || !o.widerruf.can) return '';
-  return `<div class="card noprint"><p style="margin-top:0">Als Privatkunde können Sie diesen Vertrag hier online widerrufen. Einen Grund müssen Sie nicht angeben.</p>
+  return `<div class="card noprint"><p style="margin-top:0">Als Privatkunde können Sie Ihren Widerruf hier online erklären. Einen Grund müssen Sie nicht angeben.</p>
     <button class="btn outline" id="wr">Vertrag widerrufen</button></div>`;
 }
 function widerrufKnopf() {
@@ -217,10 +217,14 @@ function widerrufenCard(o) {
   const mail = o.demo ? 'Im Beispiel wird keine E-Mail verschickt.'
     : w.receipt ? `Die Eingangsbestätigung ging per E-Mail an ${w.mail}. Schauen Sie bitte auch im Spam-Ordner nach.`
     : 'Die Eingangsbestätigung per E-Mail ging noch nicht hinaus. Ihr Widerruf ist trotzdem gespeichert.';
+  // „benachrichtigt“ nur, wenn die Mail an den Betrieb wirklich hinausging. Beim späteren Öffnen weiß die Seite es nicht und sagt nichts dazu.
+  const betrieb = esc(f.name || 'Ihr Fachbetrieb');
+  const weiss = o.demo ? '' : w.firm === true ? `<p>${betrieb} wurde per E-Mail benachrichtigt.</p>`
+    : w.firm === false || !w.receipt ? `<p>Bitte sagen Sie ${f.name ? betrieb : 'Ihrem Fachbetrieb'} auch selbst kurz Bescheid.</p>` : '';
   return `<div class="card"><h1>Ihr Widerruf ist eingegangen</h1>
       <p>Eingang: <b style="color:var(--text)">${dateTimeTxt(w.at)} Uhr</b></p>
       <p>Vertrag: Angebot ${esc(q.number)}${o.decision?.at ? ', beauftragt am ' + dateTimeTxt(o.decision.at) + ' Uhr' : ''}<br>Name: ${esc(w.name)}</p>
-      <p>${esc(f.name || 'Ihr Fachbetrieb')} wurde benachrichtigt.</p>
+      ${weiss}
       <div class="${w.receipt ? 'ok' : 'warn'}"><small>${esc(mail)}</small></div>
       ${!o.demo && !w.receipt ? '<button class="btn primary noprint" id="wr">E-Mail noch einmal senden</button>' : ''}
       <button class="btn outline noprint" onclick="window.print()"><i class="ic ic-druck"></i>Drucken oder als PDF speichern</button></div>`;
@@ -362,7 +366,7 @@ function renderWiderruf(top) {
   const o = offer, f = o.firm, q = o.quote, w = o.widerruf, nochmal = !!w.done;
   app.innerHTML = top + `<div class="card">
     <h1>${nochmal ? 'Eingangsbestätigung senden' : 'Vertrag widerrufen'}</h1>
-    <p>${nochmal ? 'Ihr Widerruf ist schon gespeichert. Prüfen Sie bitte Ihre E-Mail-Adresse.' : `Hiermit widerrufen Sie den Vertrag mit ${esc(f.name || 'Ihrem Fachbetrieb')}. Einen Grund müssen Sie nicht angeben.`}</p>
+    <p>${nochmal ? 'Ihr Widerruf ist schon gespeichert. Prüfen Sie bitte Ihre E-Mail-Adresse.' : `Mit „Widerruf bestätigen“ widerrufen Sie den Vertrag mit ${esc(f.name || 'Ihrem Fachbetrieb')}. Einen Grund müssen Sie nicht angeben.`}</p>
     <label>Vertrag</label>
     <p style="margin-top:0;color:var(--text)">Angebot ${esc(q.number)}${o.decision?.at ? ', beauftragt am ' + dateTimeTxt(o.decision.at) + ' Uhr' : ''}</p>
     <label for="wn">Ihr Name</label>
@@ -389,7 +393,7 @@ function renderWiderruf(top) {
         err.textContent = 'Die E-Mail ging noch nicht hinaus. Bitte versuchen Sie es in einer Minute noch einmal. Sie können diese Seite auch ausdrucken.';
         return;
       }
-      offer = { ...o, widerruf: { ...w, can: false, done: { at: r.at, name: r.name || name, receipt: r.receipt, mail } } };
+      offer = { ...o, widerruf: { ...w, can: false, done: { at: r.at, name: r.name || name, receipt: r.receipt, firm: r.firm, mail } } };
       view = 'quote'; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
