@@ -28,10 +28,11 @@
   button { font: inherit; }
   /* Kopf */
   .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 6px 0 14px; }
-  .logo { display:flex; align-items:center; gap:10px; font-weight:900; font-size:17px; letter-spacing:-.2px; }
+  .logo { flex:none; display:flex; align-items:center; gap:10px; font-weight:900; font-size:17px; letter-spacing:-.2px; }
   .logo img { width:34px; height:34px; border-radius:9px; }
   .logo b { color: var(--copper); }
-  .me { font-size:12px; color: var(--muted); text-align:right; }
+  .me { min-width:0; font-size:12px; color: var(--muted); text-align:right; }
+  .me span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* lange Adresse kürzen, „Abmelden“ bleibt sichtbar */
   .me button { background:none; border:0; color: var(--muted); text-decoration: underline; cursor:pointer; padding:0; font-size:12px; }
   /* Held */
   .hero { position:relative; overflow:hidden; border-radius: 24px; padding: 22px 20px; color:#fff; margin-bottom: 16px;
@@ -63,7 +64,7 @@
   .iconbtn { display:inline-flex; align-items:center; justify-content:center; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); text-decoration:none; font-weight: 700; font-size: 14px; }
   h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 20px 0 10px; }
   /* Anlagen */
-  .assets { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .assets { display:grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
   .asset { border:1px solid var(--border); border-radius: 16px; padding: 14px; background: var(--card2); display:flex; flex-direction: column; gap: 10px; }
   .asset-h { display:flex; gap: 12px; align-items:center; }
   .ring { position: relative; width: 58px; height: 58px; flex: none; }
@@ -461,7 +462,7 @@ function render() {
   if (brand) document.documentElement.style.setProperty('--brand', brand.org.brand_color);
   app.innerHTML = `
   <div class="top"><div class="logo"><img src="/assets/installateurdex-icon.png" alt="" width="34" height="34" />Mein&nbsp;<b>Zuhause</b></div>
-    <div class="me">${esc(email)}<br><button id="lo">Abmelden</button></div></div>
+    <div class="me"><span title="${esc(email)}">${esc(email)}</span><button id="lo">Abmelden</button></div></div>
   <section class="hero in" style="--i:${i++}">
     <h1>${greeting(sites)}</h1>
     <p>${sites.length ? `${sites.length === 1 ? 'Ihr Objekt' : `Ihre ${sites.length} Objekte`} — alles zu Ihren Anlagen, gepflegt von Ihrem Fachbetrieb.` : pendingN ? 'Bitte bestätigen Sie unten Ihren Fachbetrieb.' : 'Für Ihre Adresse ist noch nichts freigegeben.'}</p>
