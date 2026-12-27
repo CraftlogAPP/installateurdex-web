@@ -376,18 +376,57 @@ function dueState(iso) {
   if (d <= 30) return { cls: 'soon', text: `Wartung in ${d} ${d === 1 ? 'Tag' : 'Tagen'}`, d };
   return { cls: 'ok', text: `Nächste Wartung bis ${fmt(iso)}`, d };
 }
-// Pflicht-Dichtheitskontrolle: '' = keine Pflicht. „undicht“ ist nie in Ordnung, auch wenn die Nachkontrolle noch über 30 Tage hat.
-function leakState(a) {
-  const lk = a.leak_check && a.leak_check.months ? a.leak_check : null;
-  if (!lk) return '';
-  const d = daysTo(lk.next);
-  return d === null ? 'never' : d <= 0 ? 'due' : d <= 30 || lk.followup ? 'soon' : 'ok';
+// Gleiche Regeln wie in App, Dashboard und Server.
+// <REGEL>
+// Sagt der Text „undicht“? Im Zweifel ja. Erst was sicher undicht ist, dann fällt Harmloses weg (Flecken, Lecksuche, leckfrei, Verneintes).
+// Bleibt ein Leck oder ein Anzeichen dafür übrig (Blasen, Druckabfall …), gilt der Text als undicht. Satzliste: App, Dashboard, Server und Kundenseite gleich.
+const LECK_SICHER = /nicht\s*((mehr|noch|ganz|völlig|vollständig|vollkommen|komplett|richtig|wirklich|absolut|überall|immer|zu|100\s*%(ig)?)\s+)*dicht|nicht\s+((mehr|noch|ganz|völlig|vollständig|komplett|wirklich)\s+)*(leck(agen?)?-?frei|frei\s+von)|nicht\s+(bestanden|erfolgreich|erfüllt|in\s+ordnung|o\.?\s?k|i\.?\s?o\.?(?![a-zäöüß]))|(^|[^a-zäöüß])n\.?\s?i\.?\s?o\.?(?![a-zäöüß])|dichte[nt]?\s+(noch\s+|immer\s+noch\s+)?nicht|(^|[^n])dicht(heit|igkeit)?\s+(ist\s+)?nicht\s+(gegeben|gewährleistet|nachgewiesen|erreicht)|(^|[^n])dicht(heit|igkeit)?\s*[:=?]\s*nein|keine\s+dicht(heit|igkeit)(?![a-zäöüß])|(^|[^n])dicht[a-zäöüß]*\s+([^,.;]*\s)?negativ|(^|[^a-zäöüß])(un[\s-]+dicht|nok(?![a-zäöüß])|dicht\s*\?(?!\s*ja))|durchgefallen|fehlgeschlagen|(fast|kaum|beinahe|nahezu|halbwegs|teilweise|weitgehend)\s+dicht|bis\s+auf\s+[^,.;]*\sdicht|(außer|ausser)\s+[^,.;]*\sdicht|dicht\s*,?\s+(bis\s+auf|außer|ausser)(?!\s+(weiteres|betrieb))|leck[^,.;]*\spositiv|ohne\s[^,.;]*(undicht|leck)[^,.;]*\szu\s+(beheb|beseitig|repar|find)|leckstellen?\s+(noch\s+)?nicht\s+(feststellbar|festgestellt|erkennbar|messbar|nachweisbar|gefunden)|druck\s+(hält|steht)\s+nicht|hält\s+(den\s+)?(druck\s+)?nicht|druck\s+(ist\s+)?(fällt|sinkt|gefallen|abgefallen)(?!\s+nicht)|(^|[^n])dicht\s+nein|dichtheit\s+mangelhaft|^\s*positiv[\s.!]*$/;
+const LECK_HARMLOS = [
+  /[a-zäöüß]*fleck[a-zäöüß]*/g,
+  /leck(agen?|stellen?)?(-?(such|sp[uü]r|erkenn|pr[uü]f|kontroll|ortung|detekt|warn|test)[a-zäöüß]*|\s+(suche|sucher|suchspray|spray|erkennung|detektor|warner|test))(?![a-zäöüß]|\s+(war\s+|ist\s+)?(nötig|notwendig|erforderlich|beauftragt|folgt))/g,
+  /leck[a-zäöüß]*-?frei(e[nrsm]?)?(?![a-zäöüß])|frei\s+von\s+((jeglichen|allen|jeder)\s+)?(undicht|leck)[a-zäöüß]*/g,
+  /(^|[^a-zäöüß])(keine?[nrsm]?|keinerlei|ohne|weder)\s+((sichtbar|erkennbar|feststellbar|messbar|nachweisbar|offensichtlich|einzig|aktuell|auffällig)(e[nrsm]?)?\s+)?((hinweis|anzeichen|nachweis|spur|verdacht)[a-zäöüß]*\s+((auf|von|für|einer|eines)\s+)?)?[a-zäöüß]*-?(undicht(e[nrsm]?|igkeit(en)?|heit(en)?)?|leck(s|en?|agen?|agestellen?|stellen?)?)((\s*\/\s*|\s+(oder|noch|bzw\.?)\s+)(undicht|leck)[a-zäöüß]*|\s+und\s+(undichtigkeiten|undichtheiten|leckagen|lecks))*(?![a-zäöüß-]|\s+(zu\s+)?(beheb|behob|beseitig|repar|abdicht|abgedicht))/g,
+  /nicht\s+(mehr\s+)?undicht(?![a-zäöüß])/g,
+  /leckt\s+nicht(\s+mehr)?\s*($|[.,;!)])/g,
+  /(undicht|leck)[a-zäöüß]*\s*[:=?]?\s*(nicht\s+(mehr\s+)?(festgestellt|feststellbar|vorhanden|erkennbar|nachweisbar|messbar)|(nein|keine?r?|0)\s*($|[;!)\n]|[.,](?![0-9])))/g,
+  /(^|[^a-zäöüß])(keine?[nrsm]?|keinerlei|ohne|weder|noch)\s+((sichtbar|erkennbar|feststellbar|messbar)(e[nrsm]?)?\s+)?([a-zäöüß]*(verlust|austritt|abfall)|r-?[0-9]+[a-z]*-?(verlust|austritt)|(seifen)?blasen(bildung)?|bläschen(bildung)?|ausschlag|alarm|anzeige)(?![a-zäöüß])/g,
+  /(druckabfall|druckverlust|kältemittelverlust)\s*[:=]?\s*(0([.,]0+)?(?![.,]?[0-9])|nein|keiner?(?![a-zäöüß]))|(austritt|verlust|abfall|blasen)\s+nicht\s+(festgestellt|feststellbar|vorhanden|erkennbar|messbar)(?![a-zäöüß])/g,
+  /(schlägt|schlug|spricht)\s+nicht\s+an|nicht\s+(angeschlagen|angesprochen|ausgelöst)|(verliert|entweicht)\s+kein[a-zäöüß]*(\s+[a-zäöüß]+)?|(bläst|tropft|piept|entweicht)\s+nicht|tritt\s+(nichts?|kein[a-zäöüß]*)(\s+[a-zäöüß]+){0,3}\s+aus(?![a-zäöüß])|kein[a-zäöüß]*\s+(kältemittel|gas|öl|druck)\s+(ausgetreten|entwichen|verloren)/g,
+];
+const LECK_ZEICHEN = /undicht|leck|(^|[^a-zäöüß])((seifen)?blasen(bildung)?|bläschen(bildung)?|bläst|tropft|piept|entweicht|verliert|alarm|ausschlag|austritt)(?![a-zäöüß])|(schlägt|schlug|spricht)\s+([^,.;]*\s)?an(?![a-zäöüß])|tritt\s+([^,.;]*\s)?aus(?![a-zäöüß])|ausgetreten|entwichen|angeschlagen|angesprochen|ausgelöst|(kältemittel|druck|gas|öl)-?(verlust|austritt|abfall)(?![a-zäöüß])/;
+function isLeakFound(result) {
+  const t = String(result ?? '').toLowerCase().replace(/\s*\n\s*/g, '. '); // Zeilenende wie Satzende
+  return LECK_SICHER.test(t) || LECK_ZEICHEN.test(LECK_HARMLOS.reduce((s, r) => s.replace(r, ' . '), t));
 }
-// Ergebnis der letzten Dichtheitskontrolle (gleiche Regel wie in der App). Ohne Kontrollpflicht sagt der Server es nicht, der Einsatz schon.
-const isLeak = (v) => { const t = String(v || '').toLowerCase(); return /undicht|nicht\s*dicht/.test(t) || (/leck(age|stelle)?\s*(gefunden|festgestellt|vorhanden|lokalisiert)/.test(t) && !/\b(kein|keine|ohne)\b/.test(t)); };
-function lastLeak(a, jobs) {
-  const j = jobs.filter((x) => x.item_id === a.id && String((x.measurements || {}).leakResult || '').trim()).sort((x, y) => new Date(y.started_at) - new Date(x.started_at))[0];
-  return !!j && isLeak(j.measurements.leakResult);
+// </REGEL>
+// <KONTROLLE>
+// „nicht geprüft“, „entfällt“, „Prüfung nicht möglich“, „-“: Da wurde nichts kontrolliert. Ein Leck oder ein klares Ergebnis daneben („dicht, Druckprobe nicht durchgeführt“) zählt trotzdem.
+const KEINE_KONTROLLE = /(^|[^a-zäöüß])(nicht|nie|nichts)\s+([a-zäöüß]+\s+){0,2}(geprüft|überprüft|prüfbar|kontrolliert|gemessen|getestet|gesucht|durchgeführt|gemacht|erfolgt|ausgeführt|möglich|erforderlich|nötig|notwendig|zugänglich|erreichbar|anwesend|da(?![a-zäöüß])|vorgesehen|beauftragt)|(^|[^a-zäöüß])(keine?[nrsm]?|ohne)\s+([a-zäöüß]+\s+)?[a-zäöüß]*-?(prüfung|kontrolle|messung|suche|test|probe|pflicht|zeit|zugang|angabe|angaben)(?![a-zäöüß])|ungeprüft|unbekannt|unklar|entfällt|entfallen|verschoben|vergessen|abgebrochen|nachgeholt|nachholen|ausstehend|steht\s+(noch\s+)?aus|niemand|nächste[nrms]?\s+(mal|termin|besuch)|(^|[^a-zäöüß])(folgt|später|offen)(?![a-zäöüß])|^[^a-zäöüß0-9]*(((n|k)[.\/]?\s?a|entf|nein|nix|nichts|keine?)[^a-zäöüß0-9]*)?$/;
+// Sagt der Text ausdrücklich, dass gerade die Dichtheit NICHT geprüft wurde, hilft auch ein „ok“ daneben nicht („Anlage ok, Dichtheit nicht geprüft“)
+const DICHTHEIT_NICHT = /(^|[^a-zäöüß])(dicht(heit|igkeit)?[a-zäöüß]*|leck[a-zäöüß-]*(suche|prüfung|kontrolle|test))\s*:?\s*([a-zäöüß]+\s+){0,2}(nicht|nie)\s+([a-zäöüß]+\s+){0,2}(geprüft|überprüft|prüfbar|kontrolliert|gemessen|getestet|durchgeführt|gemacht|erfolgt|ausgeführt|möglich|beauftragt)|(^|[^a-zäöüß])(keine?[nrsm]?|ohne)\s+([a-zäöüß]+\s+)?(dicht[a-zäöüß]*|leck[a-zäöüß]*)-?(prüfung|kontrolle|suche|messung|test|probe)\s+(durchgeführt|gemacht|erfolgt|möglich)|(dichtheits[a-zäöüß]*|leck[a-zäöüß-]*(suche|prüfung|kontrolle|test))\s*:?\s*(entfällt|entfallen|verschoben|abgebrochen|offen|folgt|vergessen|steht\s+(noch\s+)?aus)/;
+const KLARES_ERGEBNIS = /(^|[^a-zäöüß])(dicht|i\.?\s?o|ok|okay|in\s+ordnung|ohne\s+(befund|beanstandung)|bestanden|leck[a-zäöüß]*-?frei)(?![a-zäöüß])|(^|[^a-zäöüß])(keine?[nrsm]?|ohne)\s+([a-zäöüß]+\s+)?[a-zäöüß]*-?(undicht[a-zäöüß]*|leck(s|age|agen|stelle|stellen)?|blasen)(?![a-zäöüß-])/;
+// „ob dicht“ und „vermutlich dicht“ sind kein Ergebnis
+const NUR_VERMUTET = /(^|[^a-zäöüß])(ob|vermutlich|wahrscheinlich|vielleicht|angeblich|müsste|sollte|dürfte|laut\s+[a-zäöüß]+)\s+([a-zäöüß]+\s+){0,3}dicht/g;
+function zaehltAlsKontrolle(result) {
+  const t = String(result ?? '').toLowerCase().trim();
+  if (isLeakFound(t)) return true;
+  return !DICHTHEIT_NICHT.test(t) && (!KEINE_KONTROLLE.test(t) || KLARES_ERGEBNIS.test(t.replace(NUR_VERMUTET, ' ')));
+}
+// </KONTROLLE>
+// Stand der Pflicht-Dichtheitskontrolle: '' = keine Pflicht. „undicht“ ist nie in Ordnung, auch wenn die Nachkontrolle noch über 30 Tage hat.
+// Solange der Server das Feld „undicht“ nicht mitschickt, zählt er jeden Eintrag als Kontrolle (auch „nicht geprüft“) und jedes „leck“ als undicht.
+// Passt sein Stand nicht zum letzten Eintrag, gilt sein Datum hier nicht (neutral). Überfällig bleibt überfällig: Die letzte echte Kontrolle ist dann noch älter.
+function leakInfo(a, jobs) {
+  const lk = a.leak_check && a.leak_check.months ? a.leak_check : null;
+  const texte = (jobs || []).filter((x) => x.item_id === a.id && String((x.measurements || {}).leakResult || '').trim())
+    .sort((x, y) => new Date(y.started_at) - new Date(x.started_at)).map((x) => x.measurements.leakResult);
+  const echt = texte.find(zaehltAlsKontrolle);
+  const vomServer = typeof a.undicht === 'boolean';
+  const undicht = vomServer ? a.undicht : echt !== undefined && isLeakFound(echt);
+  const passt = vomServer || !texte.length || (echt === texte[0] && undicht === !!(lk && lk.followup));
+  const d = lk ? daysTo(lk.next) : null;
+  const state = !lk ? '' : d !== null && d <= 0 && (passt || !lk.followup) ? 'due' : d === null || !passt ? 'never' : d <= 30 || lk.followup ? 'soon' : 'ok';
+  return { lk, undicht, passt, state };
 }
 // Stand der ganzen Anlage. Grün nur, wenn Wartung UND Dichtheitskontrolle belegt sind und kein Mangel offen ist (27.12.2026, vorher
 // fragte der Ring nur die Wartung: grün trotz fälliger Dichtheitskontrolle oder gesperrter Anlage). Einstufung „green“ = Empfehlung.
@@ -395,10 +434,11 @@ function assetState(a, s) {
   const mine = (s.defects || []).filter((d) => d.item_id === a.id);
   const blocked = mine.some((d) => d.item_blocked);
   const open = blocked || mine.some((d) => d.severity !== 'green') ? mine.length : 0;
-  const undicht = lastLeak(a, s.jobs || []);
-  const all = [dueState(a.next_due).cls, leakState(a)];
+  const leak = leakInfo(a, s.jobs);
+  const undicht = leak.undicht;
+  const all = [dueState(a.next_due).cls, leak.state];
   const cls = blocked || all.includes('due') ? 'due' : all.includes('soon') || open || undicht ? 'soon' : all[0] === 'ok' && all[1] !== 'never' ? 'ok' : '';
-  return { cls, blocked, open, undicht };
+  return { cls, blocked, open, leak };
 }
 function ring(st, emoji) {
   const C = 2 * Math.PI * 24;
@@ -413,7 +453,7 @@ function render() {
   const sites = (DATA && DATA.sites) || [];
   const email = (DATA && DATA.email) || (store.get() || {}).email || '';
   const all = sites.flatMap((s) => s.assets);
-  const due = all.filter((a) => [dueState(a.next_due).cls, leakState(a)].some((x) => x === 'due' || x === 'soon')).length;
+  const due = sites.flatMap((s) => s.assets.filter((a) => [dueState(a.next_due).cls, leakInfo(a, s.jobs).state].some((x) => x === 'due' || x === 'soon'))).length;
   const openReq = sites.flatMap((s) => s.requests).filter((r) => r.status === 'new' || r.status === 'scheduled').length;
   const pendingN = ((DATA && DATA.pending) || []).length;
   let i = 0;
@@ -520,14 +560,18 @@ const REQ_STATUS = { new: 'Eingegangen', scheduled: 'Termin geplant', done: 'Erl
 function assetCard(a, s) {
   const k = kindOf(a.kind);
   const st = dueState(a.next_due);
-  const lk = a.leak_check && a.leak_check.months ? a.leak_check : null;
-  const lks = leakState(a);
   const all = assetState(a, s);
+  const { lk, undicht, passt, state } = all.leak;
+  const dicht = undicht && !(lk && passt) && state !== 'due' ? ['soon', 'Dichtheitskontrolle: Undichtheit möglich']
+    : !lk ? null
+    : state === 'never' ? ['', 'Dichtheitskontrolle: noch kein Datum']
+    : !passt ? ['due', 'Dichtheitskontrolle fällig']
+    : [state === 'ok' ? '' : state, `Dichtheit ${lk.followup ? 'Nachkontrolle ' : ''}bis ${fmt(lk.next)}`];
   const wd = a.warranty_until ? daysTo(a.warranty_until) : null;
   const chips = [
     all.blocked ? '<span class="chip due">Außer Betrieb genommen</span>' : '',
     `<span class="chip ${st.cls === 'ok' && all.cls !== 'ok' ? '' : st.cls}">${esc(st.text)}</span>`,
-    lk ? `<span class="chip ${lks === 'due' || lks === 'soon' ? lks : ''}">❄️ ${lks === 'never' ? 'Dichtheitskontrolle: noch kein Datum' : `Dichtheit ${lk.followup ? 'Nachkontrolle ' : ''}bis ${fmt(lk.next)}`}</span>` : all.undicht ? '<span class="chip soon">❄️ Dichtheitskontrolle: undicht</span>' : '',
+    dicht ? `<span class="chip ${dicht[0]}">❄️ ${dicht[1]}</span>` : '',
     all.open ? `<span class="chip soon">${all.open} ${all.open === 1 ? 'offener Hinweis' : 'offene Hinweise'}</span>` : '',
     wd !== null && wd >= 0 ? `<span class="chip">🛡️ Garantie bis ${fmt(a.warranty_until)}</span>` : '',
     a.contract ? '<span class="chip ok">🤝 Wartungsvertrag</span>' : '',
@@ -557,7 +601,7 @@ function jobItem(j, byId, print) {
     <summary><span class="what">${esc(jb.emoji)} ${esc(jb.label)}<small>${a ? esc(a.name) : ''}${j.inspector_name ? ` · ${esc(j.inspector_name)}` : ''}</small></span><span class="when">${fmt(j.started_at)}</span></summary>
     <div class="body">
       ${j.work_done ? `<p>${esc(j.work_done)}</p>` : ''}
-      ${ids.length ? `<p><b>Checkliste:</b> ${bad.length ? `Mangel bei ${esc(bad.join(', '))}` : `${okN} Punkte in Ordnung${isLeak(m.leakResult) ? ', Dichtheitskontrolle: undicht' : ''}`}</p>` : ''}
+      ${ids.length ? `<p><b>Checkliste:</b> ${bad.length ? `Mangel bei ${esc(bad.join(', '))}` : `${okN} Punkte in Ordnung${isLeakFound(m.leakResult) ? ', Dichtheitskontrolle: Undichtheit möglich' : ''}`}</p>` : ''}
       ${mRows ? `<div class="kv">${mRows}</div>` : ''}
       ${j.follow_up ? `<div class="reco">🔁 Folgeeinsatz vorgesehen: ${esc(j.follow_up)}</div>` : ''}
       ${j.recommendations ? `<div class="reco">💡 Empfehlung: ${esc(j.recommendations)}</div>` : ''}

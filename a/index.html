@@ -132,20 +132,23 @@ function render(p) {
   // Dichtheitskontrolle oder offenem Mangel). Einstufung „green“ ist eine Empfehlung, kein Mangel. Der Server nennt höchstens fünf.
   const recs = p.recommendations || [];
   const dichtZeigen = !!lk && (lk.followup || (lkDays !== null && lkDays <= 30));
-  const hinweise = dichtZeigen || recs.some((r) => r.severity !== 'green') || (p.open_recommendations || 0) > recs.length;
-  // Ob die letzte Dichtheitskontrolle „undicht“ ergab, nennt der Server nur bei Kontrollpflicht: sonst bleibt das Feld neutral.
-  const unbelegt = lk ? lkDays === null : !!a.refrigerant;
-  const st = days === null ? ['never', 'Noch keine Wartung erfasst', 'Ihr Fachbetrieb trägt die Wartung hier ein.']
+  const hinweise = dichtZeigen || a.undicht === true || recs.some((r) => r.severity !== 'green') || (p.open_recommendations || 0) > recs.length;
+  // Erst mit dem Feld „undicht“ vom Server ist sicher, wie die letzte Kontrolle ausging und dass der letzte Eintrag wirklich eine war (nicht
+  // „nicht geprüft“). Fehlt es noch, bleibt das Feld neutral, und unten steht „letzter Eintrag“ statt „zuletzt“ und „nächste“.
+  const vomServer = typeof a.undicht === 'boolean';
+  const unbelegt = vomServer ? !!lk && lkDays === null : !!lk || !!a.refrigerant;
+  const st = a.gesperrt === true ? ['due', 'Außer Betrieb genommen', 'Ihr Fachbetrieb hat die Anlage außer Betrieb genommen. Bitte fragen Sie dort nach, bevor Sie sie einschalten.']
+    : days === null ? ['never', 'Noch keine Wartung erfasst', 'Ihr Fachbetrieb trägt die Wartung hier ein.']
     : days <= 0 ? ['due', 'Wartung fällig', `Fällig seit ${fmt(p.next_due)} — bitte Termin vereinbaren.`]
     : days <= 30 ? ['soon', `Wartung in ${days} ${days === 1 ? 'Tag' : 'Tagen'} fällig`, `Bis ${fmt(p.next_due)}`]
     : hinweise || unbelegt ? ['never', gewartet ? `Zuletzt gewartet am ${fmt(wartung.date)}` : 'Derzeit keine Wartung fällig',
-      `Nächste Wartung bis ${fmt(p.next_due)}${hinweise ? '. Bitte beachten Sie auch die Hinweise darunter.' : lk ? '. Für die Dichtheitskontrolle ist noch kein Datum eingetragen.' : ''}`]
+      `Nächste Wartung bis ${fmt(p.next_due)}${hinweise ? '. Bitte beachten Sie auch die Hinweise darunter.' : lk && lkDays === null ? '. Für die Dichtheitskontrolle ist noch kein Datum eingetragen.' : ''}`]
     : ['ok', gewartet ? 'Anlage gewartet ✓' : 'Derzeit keine Wartung fällig', `Nächste Wartung bis ${fmt(p.next_due)}`];
   const rows = [
     ['Hersteller', [a.manufacturer, a.model].filter(Boolean).join(' ')], ['Leistung', a.power_kw && `${a.power_kw} kW`], ['Baujahr', a.build_year],
     ['In Betrieb seit', a.install_date && fmt(a.install_date)], ['Kältemittel', a.refrigerant && `${a.refrigerant}${a.refrigerant_kg ? ` · ${a.refrigerant_kg} kg` : ''}`],
     ['Wartungsintervall', a.interval_months && `${a.interval_months} Monate`], ['Letzte Wartung', wartung && fmt(wartung.date)],
-    ['Dichtheitskontrolle', lk && `alle ${lk.months} Monate (F-Gas-Verordnung)${lk.last ? ` · zuletzt ${fmt(lk.last)}${lk.followup ? ' (undicht)' : ''}` : ''}${lk.next && !dichtZeigen ? ` · nächste bis ${fmt(lk.next)}` : ''}`],
+    ['Dichtheitskontrolle', lk && `alle ${lk.months} Monate (F-Gas-Verordnung)${lk.last ? ` · ${vomServer ? 'zuletzt' : 'letzter Eintrag'} ${fmt(lk.last)}${lk.followup ? ' (Undichtheit möglich)' : ''}` : ''}${vomServer && lk.next && !dichtZeigen ? ` · nächste bis ${fmt(lk.next)}` : ''}` || (a.undicht === true && 'Undichtheit möglich')],
     ['Garantie bis', a.warranty_until && `${fmt(a.warranty_until)}${a.warranty_note ? ` (${a.warranty_note})` : ''}`],
     ['Fernbetreuung', a.remote_service && `aktiv durch ${o.name || 'Ihren Fachbetrieb'} (${REMOTE[a.remote_service] || 'Herstellerportal'})`],
   ].filter((r) => r[1]);
@@ -158,7 +161,7 @@ function render(p) {
       <div class="hero"><div class="emoji">${emoji}</div><div><h1>${esc(label)}</h1><div class="sub">${esc(a.name)}</div></div></div>
       <div class="status ${st[0]}">${esc(st[1])}<small>${esc(st[2])}</small></div>
       ${days !== null && days <= 0 && a.warranty_until && a.warranty_note && new Date(a.warranty_until) >= new Date() ? `<div class="status due" style="margin-top:10px">Wichtig für Ihre Garantie<small>${esc(a.warranty_note)} — bitte vereinbaren Sie einen Wartungstermin.</small></div>` : ''}
-      ${dichtZeigen ? `<div class="status ${lkDays <= 0 ? 'due' : 'soon'}" style="margin-top:10px">❄️ ${lk.followup ? (lkDays <= 0 ? 'Nachkontrolle Dichtheit fällig' : `Nachkontrolle Dichtheit in ${lkDays} ${lkDays === 1 ? 'Tag' : 'Tagen'}`) : lkDays <= 0 ? 'Dichtheitskontrolle fällig' : `Dichtheitskontrolle in ${lkDays} ${lkDays === 1 ? 'Tag' : 'Tagen'} fällig`}<small>${lk.followup ? `Bei der letzten Dichtheitskontrolle wurde eine Undichtheit festgestellt. Nach der Reparatur ist eine erneute Kontrolle vorgeschrieben — Ihr Fachbetrieb empfiehlt sie bis ${fmt(lk.next)}.` : `Nach den eingetragenen Anlagendaten schreibt die EU-F-Gas-Verordnung alle ${lk.months} Monate eine Dichtheitskontrolle vor${lkDays <= 0 ? ` — fällig seit ${fmt(lk.next)}` : ` — bis ${fmt(lk.next)}`}. Ihr Fachbetrieb übernimmt das gern, am besten zusammen mit der Wartung.`}</small></div>` : ''}
+      ${dichtZeigen ? `<div class="status ${lkDays <= 0 ? 'due' : 'soon'}" style="margin-top:10px">❄️ ${lk.followup ? (lkDays <= 0 ? 'Nachkontrolle Dichtheit fällig' : `Nachkontrolle Dichtheit in ${lkDays} ${lkDays === 1 ? 'Tag' : 'Tagen'}`) : lkDays <= 0 ? 'Dichtheitskontrolle fällig' : `Dichtheitskontrolle in ${lkDays} ${lkDays === 1 ? 'Tag' : 'Tagen'} fällig`}<small>${lk.followup ? `Nach dem letzten Eintrag zur Dichtheitskontrolle ist eine Undichtheit möglich. Nach der Reparatur ist eine erneute Kontrolle vorgeschrieben — Ihr Fachbetrieb empfiehlt sie bis ${fmt(lk.next)}.` : `Nach den eingetragenen Anlagendaten schreibt die EU-F-Gas-Verordnung alle ${lk.months} Monate eine Dichtheitskontrolle vor${lkDays <= 0 ? ` — fällig seit ${fmt(lk.next)}` : ` — bis ${fmt(lk.next)}`}. Ihr Fachbetrieb übernimmt das gern, am besten zusammen mit der Wartung.`}</small></div>` : ''}
       ${a.contract ? `<div class="status ok" style="margin-top:10px">🤝 Wartungsvertrag mit ${esc(o.name || 'Ihrem Fachbetrieb')}<small>Ihr Fachbetrieb meldet sich rechtzeitig zur nächsten Wartung.</small></div>` : ''}
       <dl>${rows.map((r) => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
       ${(p.recommendations || []).length ? `<div class="recs"><h2>Empfehlungen Ihres Fachbetriebs</h2>${p.recommendations.map((r, i) => `<div class="rec"><span>${esc(r.title)}</span><button type="button" class="rec-btn" data-rec="${i}">Angebot anfragen</button></div>`).join('')}</div>`
