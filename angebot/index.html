@@ -75,7 +75,13 @@ const SUPABASE_URL = 'https://hqudwsxvjhdwfleboklz.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxdWR3c3h2amhkd2ZsZWJva2x6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4ODgyMjQsImV4cCI6MjEwOTQ2NDIyNH0.p5SvVCHjeNGDITr4bZqUgeN9FUXo_YHZo0UVeSYKl0k';
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const eur = (c) => (Number(c || 0) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+// Betrieb in der Schweiz: Franken und MWST. Wird vor jedem Zeichnen aus dem Angebot gesetzt.
+let ch = false;
+const geld = (c) => {
+  if (!ch) return (Number(c || 0) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const [ganz, rest] = (Math.abs(Math.round(Number(c || 0))) / 100).toFixed(2).split('.');
+  return (Number(c || 0) < 0 ? '−' : '') + 'CHF\u00a0' + ganz.replace(/\B(?=(\d{3})+$)/g, '’') + '.' + rest;
+};
 const qtyTxt = (q) => Number(q || 0).toLocaleString('de-DE', { maximumFractionDigits: 3 });
 const dateTxt = (d) => (d ? new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 const dateTimeTxt = (d) => (d ? new Date(d).toLocaleString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
@@ -116,11 +122,14 @@ function vatGroups(lines) {
 }
 
 function linesHtml(q) {
-  return (q.lines || []).map((l) => `<div class="line"><div><b>${esc(l.text)}</b><span>${qtyTxt(l.qty)} ${esc(l.unit)} × ${eur(l.unitPriceCents)}</span></div>
-    <div class="sum">${eur(Math.round(Number(l.qty || 0) * Number(l.unitPriceCents || 0)))}</div></div>`).join('');
+  return (q.lines || []).map((l) => `<div class="line"><div><b>${esc(l.text)}</b><span>${qtyTxt(l.qty)} ${esc(l.unit)} × ${geld(l.unitPriceCents)}</span></div>
+    <div class="sum">${geld(Math.round(Number(l.qty || 0) * Number(l.unitPriceCents || 0)))}</div></div>`).join('');
 }
 
-/** Steuer-Art wie im Angebot: 'klein' (keine USt), 'rc' (Steuerschuld beim Empfänger) oder 'normal'. */
+/**
+ * Steuer-Art wie im Angebot: 'klein' (keine USt), 'rc' (Steuerschuld beim Empfänger) oder 'normal'.
+ * Schweiz: Wer nicht im MWST-Register steht, weist auf keinem Beleg auf die Steuer hin (Art. 27 MWSTG), darum dort kein Satz dazu.
+ */
 function steuerArt(o) {
   if (o.quote.vatMode === 'kleinunternehmer' || o.firm.kleinunternehmer) return 'klein';
   return o.quote.vatMode === 'reverseCharge' ? 'rc' : 'normal';
@@ -129,14 +138,15 @@ function steuerArt(o) {
 /** Zusammenfassung direkt über dem Bestell-Knopf (§ 312j Abs. 2 BGB, § 8 Abs. 1 FAGG): Positionen, Gesamtpreis, Gültigkeit. */
 function auftragHtml(o) {
   const q = o.quote, art = steuerArt(o);
-  const preis = art === 'normal' ? 'Gesamtpreis inkl. USt' : 'Gesamtpreis';
-  const steuer = art === 'klein' ? 'Keine Umsatzsteuer (Kleinunternehmer).'
+  const wort = ch ? 'MWST' : 'USt';
+  const preis = art === 'normal' ? `Gesamtpreis inkl. ${wort}` : 'Gesamtpreis';
+  const steuer = art === 'klein' ? (ch ? '' : 'Keine Umsatzsteuer (Kleinunternehmer).')
     : art === 'rc' ? 'Umsatzsteuer schuldet der Leistungsempfänger (Reverse Charge).'
-    : `Positionen ohne USt, darin enthaltene USt ${eur(q.vatCents)}.`;
+    : `Positionen ohne ${wort}, darin enthaltene ${wort} ${geld(q.vatCents)}.`;
   return `<div class="auftrag"><h2>Ihr Auftrag</h2>
     <div>${linesHtml(q) || '<p>Keine Positionen.</p>'}</div>
-    <div class="tot big"><span>${preis}</span><span>${eur(q.grossCents)}</span></div>
-    <p>${esc(steuer)}</p>
+    <div class="tot big"><span>${preis}</span><span>${geld(q.grossCents)}</span></div>
+    ${steuer ? `<p>${esc(steuer)}</p>` : ''}
     ${q.validUntil ? `<p>Angebot gültig bis ${dateTxt(q.validUntil)}.</p>` : ''}
   </div>`;
 }
@@ -147,8 +157,8 @@ function quoteCard(o) {
   const art = steuerArt(o);
   const klein = art === 'klein';
   const rc = art === 'rc';
-  const taxes = klein || rc ? `<div class="tot"><span>${klein ? 'Keine Umsatzsteuer (Kleinunternehmer)' : 'Umsatzsteuer schuldet der Leistungsempfänger'}</span><span></span></div>`
-    : vatGroups(q.lines || []).map((g) => `<div class="tot"><span>zzgl. ${g.rate} % USt</span><span>${eur(g.vat)}</span></div>`).join('');
+  const taxes = klein && ch ? '' : klein || rc ? `<div class="tot"><span>${klein ? 'Keine Umsatzsteuer (Kleinunternehmer)' : 'Umsatzsteuer schuldet der Leistungsempfänger'}</span><span></span></div>`
+    : vatGroups(q.lines || []).map((g) => `<div class="tot"><span>zzgl. ${ch ? String(g.rate).replace('.', ',') + ' % MWST' : g.rate + ' % USt'}</span><span>${geld(g.vat)}</span></div>`).join('');
   return `<div class="card">
     <h1>Angebot ${esc(q.number)}</h1>
     <p>für ${esc(q.recipient || 'Sie')}</p>
@@ -156,9 +166,9 @@ function quoteCard(o) {
     ${q.intro ? `<p style="margin-top:14px;color:var(--text)">${esc(q.intro)}</p>` : ''}
     <div style="margin-top:10px">${lines || '<p>Keine Positionen.</p>'}</div>
     <div style="margin-top:8px">
-      <div class="tot"><span>Summe netto</span><span>${eur(q.netCents)}</span></div>
+      <div class="tot"><span>${klein && ch ? 'Summe' : 'Summe netto'}</span><span>${geld(q.netCents)}</span></div>
       ${taxes}
-      <div class="tot big"><span>Gesamt</span><span>${eur(q.grossCents)}</span></div>
+      <div class="tot big"><span>Gesamt</span><span>${geld(q.grossCents)}</span></div>
     </div>
     ${q.notes ? `<p style="margin-top:12px">${esc(q.notes)}</p>` : ''}
   </div>`;
@@ -187,6 +197,7 @@ function render() {
     return;
   }
   const f = o.firm, q = o.quote;
+  ch = f.land === 'CH';
   let top = firmHead(f);
   if (o.demo) top += `<div class="warn noprint">Beispiel-Ansicht<small>So sieht Ihr Kunde ein Angebot. Annehmen ist hier nur zum Ausprobieren.</small></div>`;
 
