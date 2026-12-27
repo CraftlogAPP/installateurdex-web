@@ -376,6 +376,30 @@ function dueState(iso) {
   if (d <= 30) return { cls: 'soon', text: `Wartung in ${d} ${d === 1 ? 'Tag' : 'Tagen'}`, d };
   return { cls: 'ok', text: `Nächste Wartung bis ${fmt(iso)}`, d };
 }
+// Pflicht-Dichtheitskontrolle: '' = keine Pflicht. „undicht“ ist nie in Ordnung, auch wenn die Nachkontrolle noch über 30 Tage hat.
+function leakState(a) {
+  const lk = a.leak_check && a.leak_check.months ? a.leak_check : null;
+  if (!lk) return '';
+  const d = daysTo(lk.next);
+  return d === null ? 'never' : d <= 0 ? 'due' : d <= 30 || lk.followup ? 'soon' : 'ok';
+}
+// Ergebnis der letzten Dichtheitskontrolle (gleiche Regel wie in der App). Ohne Kontrollpflicht sagt der Server es nicht, der Einsatz schon.
+const isLeak = (v) => { const t = String(v || '').toLowerCase(); return /undicht|nicht\s*dicht/.test(t) || (/leck(age|stelle)?\s*(gefunden|festgestellt|vorhanden|lokalisiert)/.test(t) && !/\b(kein|keine|ohne)\b/.test(t)); };
+function lastLeak(a, jobs) {
+  const j = jobs.filter((x) => x.item_id === a.id && String((x.measurements || {}).leakResult || '').trim()).sort((x, y) => new Date(y.started_at) - new Date(x.started_at))[0];
+  return !!j && isLeak(j.measurements.leakResult);
+}
+// Stand der ganzen Anlage. Grün nur, wenn Wartung UND Dichtheitskontrolle belegt sind und kein Mangel offen ist (27.12.2026, vorher
+// fragte der Ring nur die Wartung: grün trotz fälliger Dichtheitskontrolle oder gesperrter Anlage). Einstufung „green“ = Empfehlung.
+function assetState(a, s) {
+  const mine = (s.defects || []).filter((d) => d.item_id === a.id);
+  const blocked = mine.some((d) => d.item_blocked);
+  const open = blocked || mine.some((d) => d.severity !== 'green') ? mine.length : 0;
+  const undicht = lastLeak(a, s.jobs || []);
+  const all = [dueState(a.next_due).cls, leakState(a)];
+  const cls = blocked || all.includes('due') ? 'due' : all.includes('soon') || open || undicht ? 'soon' : all[0] === 'ok' && all[1] !== 'never' ? 'ok' : '';
+  return { cls, blocked, open, undicht };
+}
 function ring(st, emoji) {
   const C = 2 * Math.PI * 24;
   const frac = st.d === null ? 0 : Math.max(0.04, Math.min(1, st.d / 365));
@@ -389,7 +413,7 @@ function render() {
   const sites = (DATA && DATA.sites) || [];
   const email = (DATA && DATA.email) || (store.get() || {}).email || '';
   const all = sites.flatMap((s) => s.assets);
-  const due = all.filter((a) => { const d = daysTo(a.next_due); return d !== null && d <= 30; }).length;
+  const due = all.filter((a) => [dueState(a.next_due).cls, leakState(a)].some((x) => x === 'due' || x === 'soon')).length;
   const openReq = sites.flatMap((s) => s.requests).filter((r) => r.status === 'new' || r.status === 'scheduled').length;
   const pendingN = ((DATA && DATA.pending) || []).length;
   let i = 0;
@@ -480,7 +504,7 @@ function siteCard(s, i) {
     ${o.reminder_mail ? `<label class="switch"><span><b>Erinnerung per E-Mail</b><br><span class="muted">vor der nächsten Wartung bzw. Dichtheitskontrolle</span></span>
       <input type="checkbox" data-rem="${esc(s.id)}" ${s.reminders ? 'checked' : ''} aria-label="Erinnerung per E-Mail" /></label>` : ''}
     <h3>Anlagen</h3>
-    <div class="assets">${s.assets.map(assetCard).join('') || '<p class="muted">Keine Anlagen.</p>'}</div>
+    <div class="assets">${s.assets.map((a) => assetCard(a, s)).join('') || '<p class="muted">Keine Anlagen.</p>'}</div>
     ${s.defects.length ? `<h3>Offene Hinweise</h3>${s.defects.map((d) => `<div class="defect"><span class="sev ${esc(d.severity)}"></span>
       <div><b>${esc(d.title)}</b>${byId[d.item_id] ? ` <span class="muted">· ${esc(byId[d.item_id].name)}</span>` : ''}${d.description ? `<div class="muted">${esc(d.description)}</div>` : ''}
       ${d.item_blocked ? '<div class="muted" style="color:var(--red)">Anlage außer Betrieb genommen</div>' : ''}</div></div>`).join('')}` : ''}
@@ -493,21 +517,24 @@ function siteCard(s, i) {
 const REQ_KIND = { maintenance: '🔧 Wartung', fault: '🚨 Störung', quote: '💶 Angebot' };
 const REQ_STATUS = { new: 'Eingegangen', scheduled: 'Termin geplant', done: 'Erledigt', dismissed: 'Abgeschlossen' };
 
-function assetCard(a) {
+function assetCard(a, s) {
   const k = kindOf(a.kind);
   const st = dueState(a.next_due);
   const lk = a.leak_check && a.leak_check.months ? a.leak_check : null;
-  const lkd = lk ? daysTo(lk.next) : null;
+  const lks = leakState(a);
+  const all = assetState(a, s);
   const wd = a.warranty_until ? daysTo(a.warranty_until) : null;
   const chips = [
-    `<span class="chip ${st.cls}">${esc(st.text)}</span>`,
-    lk ? `<span class="chip ${lkd !== null && lkd <= 0 ? 'due' : lkd !== null && lkd <= 30 ? 'soon' : ''}">❄️ Dichtheit ${lk.followup ? 'Nachkontrolle ' : ''}bis ${fmt(lk.next)}</span>` : '',
+    all.blocked ? '<span class="chip due">Außer Betrieb genommen</span>' : '',
+    `<span class="chip ${st.cls === 'ok' && all.cls !== 'ok' ? '' : st.cls}">${esc(st.text)}</span>`,
+    lk ? `<span class="chip ${lks === 'due' || lks === 'soon' ? lks : ''}">❄️ ${lks === 'never' ? 'Dichtheitskontrolle: noch kein Datum' : `Dichtheit ${lk.followup ? 'Nachkontrolle ' : ''}bis ${fmt(lk.next)}`}</span>` : all.undicht ? '<span class="chip soon">❄️ Dichtheitskontrolle: undicht</span>' : '',
+    all.open ? `<span class="chip soon">${all.open} ${all.open === 1 ? 'offener Hinweis' : 'offene Hinweise'}</span>` : '',
     wd !== null && wd >= 0 ? `<span class="chip">🛡️ Garantie bis ${fmt(a.warranty_until)}</span>` : '',
     a.contract ? '<span class="chip ok">🤝 Wartungsvertrag</span>' : '',
   ].join('');
   const pass = /^[0-9a-f]{32}$/.test(a.pass || '') ? a.pass : '';
   return `<article class="asset">
-    <div class="asset-h">${ring(st, k.emoji)}<div class="t"><b>${esc(a.name)}</b><span>${esc(k.label)}${a.manufacturer || a.model ? ` · ${esc([a.manufacturer, a.model].filter(Boolean).join(' '))}` : ''}</span></div></div>
+    <div class="asset-h">${ring({ d: st.d, cls: all.cls }, k.emoji)}<div class="t"><b>${esc(a.name)}</b><span>${esc(k.label)}${a.manufacturer || a.model ? ` · ${esc([a.manufacturer, a.model].filter(Boolean).join(' '))}` : ''}</span></div></div>
     <div class="chips">${chips}</div>
     <div class="actions">
       <button class="btn primary" data-req="${esc(a.id)}" data-kind="maintenance">Termin anfragen</button>
@@ -530,7 +557,7 @@ function jobItem(j, byId, print) {
     <summary><span class="what">${esc(jb.emoji)} ${esc(jb.label)}<small>${a ? esc(a.name) : ''}${j.inspector_name ? ` · ${esc(j.inspector_name)}` : ''}</small></span><span class="when">${fmt(j.started_at)}</span></summary>
     <div class="body">
       ${j.work_done ? `<p>${esc(j.work_done)}</p>` : ''}
-      ${ids.length ? `<p><b>Checkliste:</b> ${bad.length ? `Mangel bei ${esc(bad.join(', '))}` : `${okN} Punkte in Ordnung`}</p>` : ''}
+      ${ids.length ? `<p><b>Checkliste:</b> ${bad.length ? `Mangel bei ${esc(bad.join(', '))}` : `${okN} Punkte in Ordnung${isLeak(m.leakResult) ? ', Dichtheitskontrolle: undicht' : ''}`}</p>` : ''}
       ${mRows ? `<div class="kv">${mRows}</div>` : ''}
       ${j.follow_up ? `<div class="reco">🔁 Folgeeinsatz vorgesehen: ${esc(j.follow_up)}</div>` : ''}
       ${j.recommendations ? `<div class="reco">💡 Empfehlung: ${esc(j.recommendations)}</div>` : ''}
